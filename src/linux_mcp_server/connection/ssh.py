@@ -198,6 +198,23 @@ class SSHConnectionManager:
             log_ssh_connect(host, status=Status.failed, error=error_msg)
             raise ConnectionError(f"Failed to connect to {host}: {e}") from e
 
+    def discard_connection(self, conn: asyncssh.SSHClientConnection) -> None:
+        """Remove a connection from the pool and abort it.
+
+        A half-closed connection can keep ``is_closed()`` false, so the pool
+        would otherwise reuse it and hang on the next channel open. Dropping it
+        makes the next call reconnect.
+        """
+        for key, pooled in list(self._connections.items()):
+            if pooled is conn:
+                logger.debug(f"SSH_POOL: remove_failed_connection | connection={key}")
+                del self._connections[key]
+
+        try:
+            conn.abort()
+        except Exception as e:
+            logger.warning(f"Error aborting SSH connection: {e}")
+
     async def execute_remote(
         self,
         command: Sequence[str],
@@ -242,12 +259,20 @@ class SSHConnectionManager:
             logger.debug("Executing remote command", extra={"command": cmd_str, "host": host})
 
             try:
-                result = await conn.run(cmd_str, check=False, timeout=timeout, encoding=encoding)
-            except asyncssh.TimeoutError:
+                # asyncssh's timeout only covers waiting for the remote process to
+                # exit. It is not applied to create_process(), so a pooled
+                # connection whose peer has gone away can hang while opening the
+                # channel. Bound the whole call as well; the native timeout stays
+                # in place for the process-wait phase.
+                async with asyncio.timeout(timeout):
+                    result = await conn.run(cmd_str, check=False, timeout=timeout, encoding=encoding)
+            except TimeoutError:
+                self.discard_connection(conn)
                 raise ConnectionError(
                     f"Command timed out after {timeout}s on {conn.get_extra_info('username')}@{host}"
                 ) from None
             except asyncssh.Error as exc:
+                self.discard_connection(conn)
                 raise ConnectionError(f"Failed to execute command on {host}: {exc}") from exc
 
             return_code = result.exit_status if result.exit_status is not None else 0
@@ -307,11 +332,21 @@ async def get_remote_bin_path(
     """
     logger.debug(f"Getting path for {command} on {hostname}")
     try:
-        result = await connection.run(shlex.join(["command", "-v", command]), timeout=timeout)
+        # See execute_remote(): asyncssh's timeout does not cover the
+        # channel-open phase, so bound the whole lookup as well.
+        async with asyncio.timeout(timeout):
+            result = await connection.run(shlex.join(["command", "-v", command]), timeout=timeout)
+    except TimeoutError:
+        _connection_manager.discard_connection(connection)
+        raise ConnectionError(
+            f"Timed out after {timeout}s locating command '{command}' on "
+            f"{connection.get_extra_info('username')}@{hostname}"
+        ) from None
     except asyncssh.Error as err:
+        _connection_manager.discard_connection(connection)
         raise ConnectionError(
             f"Error when trying to locate command '{command}' on {connection.get_extra_info('username')}@{hostname}: {err}"
-        )
+        ) from err
 
     if result.exit_status == 0 and result.stdout:
         stdout = result.stdout.decode() if isinstance(result.stdout, bytes) else result.stdout

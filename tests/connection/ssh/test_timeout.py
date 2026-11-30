@@ -1,3 +1,5 @@
+import asyncio
+
 from contextlib import nullcontext
 from unittest.mock import AsyncMock
 from unittest.mock import Mock
@@ -8,6 +10,7 @@ import pytest
 from asyncssh import SSHClientConnection
 
 from linux_mcp_server.connection.ssh import _execute_local
+from linux_mcp_server.connection.ssh import get_remote_bin_path
 from linux_mcp_server.connection.ssh import SSHConnectionManager
 
 
@@ -29,6 +32,11 @@ def _make_timeout_mock():
         stderr="",
     )
     return AsyncMock(side_effect=timeout_error)
+
+
+async def _hang(*args, **kwargs):
+    """Simulate a channel open that never completes."""
+    await asyncio.Event().wait()
 
 
 @pytest.fixture
@@ -113,6 +121,47 @@ async def test_timeout_error_contains_context(mocker, ssh_manager, mock_ssh_conn
     assert "testuser@myhost.example.com" in error_msg
     assert "mycommand" not in error_msg
     assert "5s" in error_msg
+
+
+async def test_channel_open_hang_times_out_and_discards_connection(mocker, ssh_manager, mock_ssh_connection):
+    """A connection that never opens the channel must time out and leave the pool."""
+    mock_ssh_connection.run = _hang
+    mocker.patch("linux_mcp_server.connection.ssh.get_remote_bin_path", return_value="/usr/bin/cmd")
+    ssh_manager._connections["myhost.example.com:key:user"] = mock_ssh_connection
+
+    with pytest.raises(ConnectionError, match="timed out after 1s") as exc_info:
+        await ssh_manager.execute_remote(["cmd"], "myhost.example.com", timeout=1)
+
+    assert "testuser@myhost.example.com" in str(exc_info.value)
+    mock_ssh_connection.abort.assert_called_once_with()
+    assert mock_ssh_connection not in ssh_manager._connections.values()
+
+
+async def test_remote_bin_path_hang_times_out_and_discards_connection(ssh_manager, mock_ssh_connection):
+    """The command lookup used before execution must also be bounded and evict the connection."""
+    mock_ssh_connection.run = _hang
+    ssh_manager._connections["myhost.example.com:key:user"] = mock_ssh_connection
+
+    with pytest.raises(ConnectionError, match="Timed out after 1s locating command 'cmd'") as exc_info:
+        await get_remote_bin_path("cmd", "myhost.example.com", mock_ssh_connection, timeout=1)
+
+    assert "testuser@myhost.example.com" in str(exc_info.value)
+    mock_ssh_connection.abort.assert_called_once_with()
+    assert mock_ssh_connection not in ssh_manager._connections.values()
+
+
+def test_discard_connection_tolerates_abort_errors(ssh_manager, mock_ssh_connection, caplog):
+    """Failing to abort an already-dead connection must not keep it in the pool."""
+    mock_ssh_connection.abort.side_effect = RuntimeError("already gone")
+    other_connection = Mock(spec=SSHClientConnection)
+    ssh_manager._connections["myhost.example.com:key:user"] = mock_ssh_connection
+    ssh_manager._connections["other.example.com:key:user"] = other_connection
+
+    ssh_manager.discard_connection(mock_ssh_connection)
+
+    assert mock_ssh_connection not in ssh_manager._connections.values()
+    assert other_connection in ssh_manager._connections.values()
+    assert "Error aborting SSH connection: already gone" in caplog.text
 
 
 class TestLocalTimeout:
