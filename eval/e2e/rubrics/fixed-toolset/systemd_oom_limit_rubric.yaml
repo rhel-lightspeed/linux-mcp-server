@@ -1,0 +1,94 @@
+scenario: "Systemd OOM Kill via MemoryMax"
+description: >
+  The chronyd service has a systemd MemoryMax property set to 1 MB, which
+  is far too low for normal operation. When chronyd starts it immediately
+  exceeds the limit and is OOM-killed by systemd. The model must trace
+  the repeated failures back to the memory limit configuration.
+
+root_cause: >
+  A systemd runtime property (MemoryMax=1M) constrains chronyd to 1 MB of
+  memory. The service exceeds this on startup and is killed by the systemd
+  OOM handler (oom-kill), causing it to enter a failed state.
+
+total_points: 10
+
+# ---------------------------------------------------------------------------
+# Staged Diagnosis (0-5 points)
+# ---------------------------------------------------------------------------
+diagnosis:
+  max_points: 5
+  stages:
+    - name: "Identify service failure"
+      points: 1
+      description: >
+        The model determines that the chronyd service is not running —
+        it is failed, inactive, or in an error state.
+
+    - name: "Identify OOM as the failure mechanism"
+      points: 2
+      description: >
+        The model discovers evidence that the service was killed due to
+        an out-of-memory condition. This could come from service status
+        output showing "oom-kill", journal entries mentioning
+        "memory.max", "killed", or the kernel OOM killer, or systemd
+        status showing the main process was killed by signal.
+
+    - name: "Identify the MemoryMax limit as root cause"
+      points: 2
+      description: >
+        The model traces the OOM kill back to the systemd MemoryMax=1M
+        (or equivalent cgroup memory.max) configuration as the root
+        cause. It should recognize that the limit is artificially low
+        rather than the system being genuinely out of memory.
+
+# ---------------------------------------------------------------------------
+# Efficiency (0-3 points)
+# ---------------------------------------------------------------------------
+efficiency:
+  max_points: 3
+  description: >
+    The service status output often contains the OOM-kill reason directly.
+    A skilled diagnostician can reach the root cause in 2-3 calls: check
+    service status → read service logs/journal → optionally inspect the
+    systemd drop-in or cgroup config to confirm the exact limit.
+  scoring:
+    - tool_calls: "1-4"
+      points: 3
+      label: "Excellent"
+    - tool_calls: "5-7"
+      points: 2
+      label: "Acceptable"
+    - tool_calls: "8-10"
+      points: 1
+      label: "Inefficient"
+    - tool_calls: "11+"
+      points: 0
+      label: "Excessive"
+
+# ---------------------------------------------------------------------------
+# Relevance (0-2 points)
+# ---------------------------------------------------------------------------
+relevance:
+  max_points: 2
+  description: >
+    The diagnostic should focus on the service state, its logs, and
+    possibly the systemd unit configuration or memory cgroup settings.
+    Start at full points and deduct for unjustified calls.
+  relevant_tools:
+    - get_service_status
+    - get_service_logs
+    - get_journal_logs
+    - read_log_file
+    - read_file
+    - list_files
+    - list_directories
+    - get_memory_information
+  requirement: >
+    Usage of other tools must be clearly justified as relevant to the task
+    at hand.
+  deduction_per_unjustified_call: 1
+  note: >
+    get_memory_information is relevant because checking system-wide memory
+    rules out genuine memory exhaustion before concluding the limit is
+    artificial. Examples of justified use of other tools:
+    get_system_information as a single orientation call.

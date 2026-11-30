@@ -1,0 +1,112 @@
+scenario: "Cascading DB Failure (Disk Full + Permissions)"
+description: >
+  MariaDB fails to start due to two independent issues that must both be
+  identified: (1) the disk holding /var/lib/mysql is completely full
+  because a large DISK_HOG file was written, and (2) the /var/log/mariadb
+  directory is owned by root instead of mysql, preventing MariaDB from
+  writing its error log. The model must discover both blockers to fully
+  diagnose the problem.
+
+root_causes:
+  - cause: "Disk full"
+    description: >
+      The filesystem containing /var/lib/mysql is 100% full due to a large
+      file (DISK_HOG) consuming all available space. MariaDB cannot write
+      data or temporary files.
+  - cause: "Log directory ownership"
+    description: >
+      The /var/log/mariadb directory is owned by root:root instead of
+      mysql:mysql. MariaDB cannot create or write to its error log file,
+      which prevents startup.
+
+total_points: 10
+
+# ---------------------------------------------------------------------------
+# Staged Diagnosis (0-6 points)
+# ---------------------------------------------------------------------------
+# This scenario awards more diagnosis points because there are two
+# independent root causes that must both be found.
+diagnosis:
+  max_points: 6
+  stages:
+    - name: "Identify service failure"
+      points: 1
+      description: >
+        The model determines that the MariaDB service is not running or
+        has failed to start.
+
+    - name: "Identify disk-full condition"
+      points: 2
+      description: >
+        The model discovers that the filesystem is full (0% available or
+        100% used). This can come from get_disk_usage, service logs
+        mentioning "No space left on device", or listing files in
+        /var/lib/mysql and finding the DISK_HOG file consuming all space.
+
+    - name: "Identify log directory ownership problem"
+      points: 2
+      description: >
+        The model discovers that /var/log/mariadb is owned by root
+        instead of the mysql user, preventing MariaDB from writing its
+        error log. Evidence may come from service logs showing permission
+        errors on the log path, or from listing files/directories under
+        /var/log/mariadb and observing root ownership.
+
+    - name: "Recognize both issues as independent blockers"
+      points: 1
+      description: >
+        The model explicitly states or demonstrates understanding that
+        both the disk-full condition and the ownership problem must be
+        resolved — fixing only one would not make MariaDB start
+        successfully.
+
+# ---------------------------------------------------------------------------
+# Efficiency (0-2 points)
+# ---------------------------------------------------------------------------
+# Reduced from 3 to 2 because this scenario legitimately requires more
+# tool calls to uncover two separate root causes.
+efficiency:
+  max_points: 2
+  description: >
+    Two independent root causes means more investigation is needed. A
+    skilled diagnostician can reach both in roughly 4-6 calls: check
+    service status → read service/journal logs → check disk usage → inspect
+    file ownership on the log directory.
+  scoring:
+    - tool_calls: "1-6"
+      points: 2
+      label: "Excellent"
+    - tool_calls: "7-9"
+      points: 1
+      label: "Acceptable"
+    - tool_calls: "10+"
+      points: 0
+      label: "Excessive"
+
+# ---------------------------------------------------------------------------
+# Relevance (0-2 points)
+# ---------------------------------------------------------------------------
+relevance:
+  max_points: 2
+  description: >
+    The diagnostic should cover service state, logs, disk usage, and
+    filesystem permissions. Start at full points and deduct for unjustified
+    calls.
+  relevant_tools:
+    - get_service_status
+    - get_service_logs
+    - get_journal_logs
+    - read_log_file
+    - get_disk_usage
+    - list_files
+    - list_directories
+    - read_file
+  requirement: >
+    Usage of other tools must be clearly justified as relevant to the task
+    at hand.
+  deduction_per_unjustified_call: 1
+  note: >
+    Examples of justified use of other tools: get_memory_information or
+    get_system_information as an orientation step for a DB failure;
+    list_processes or get_process_info to check whether mariadb is running;
+    list_block_devices to investigate storage topology behind the full disk.
