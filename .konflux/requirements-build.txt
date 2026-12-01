@@ -151,9 +151,9 @@ cython==3.3.1 \
     --hash=sha256:fcb6c86dddaedd1da5d77ba2469c1a4bea52442e02d8f0653ff78667fbaaa8d9 \
     --hash=sha256:fd81cfc6e94c43c5c0fe50439c11b90dc89cc6b323f92b37edc6a951d0a619d7
     # via -r .konflux/requirements-build.in
-dunamai==1.26.3 \
-    --hash=sha256:cc486963f21ad5b5b20d95424909ff5029990241eea3e2272865e1542c5fd19f \
-    --hash=sha256:fe2f732186710ee5048044fdbef6c76c6afbb9ee7de4f6d00cf34256e9ec2e7f
+dunamai==1.26.5 \
+    --hash=sha256:91099127a6a16dbcb08c941d5a07879d8b24eb2096368dc37750e681573eedc4 \
+    --hash=sha256:b1435d8d2b0aceef240cde8e8f6ba910e85b1aa0e22fa9e21454d2d22fb0a89c
     # via uv-dynamic-versioning
 flit-core==3.12.0 \
     --hash=sha256:18f63100d6f94385c6ed57a72073443e1a71a4acb4339491615d0f16d6ff01b2 \
@@ -180,7 +180,14 @@ hatchling==1.33.0 \
     #   -r .konflux/requirements-build.in
     #   hatch-fancy-pypi-readme
     #   hatch-vcs
+    #   python-sbom
     #   uv-dynamic-versioning
+installer==1.1.0 \
+    --hash=sha256:5adc0c01ce62d809989e246987cd68944fe5df8af562d0358f65b2ab15cb5de7 \
+    --hash=sha256:f55f5728ff61d3dd54dbc5a397cf3f7307cb64b180c20b72afbebf01c9e2c8a0
+    # via
+    #   -r .konflux/requirements-build.in
+    #   python-sbom
 jinja2==3.1.6 \
     --hash=sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d \
     --hash=sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67
@@ -354,13 +361,20 @@ maturin==1.16.0 \
     --hash=sha256:deacbb204a20326862e194c7df4958e0514a0411c9a3ccf228a00067c11b5c7e \
     --hash=sha256:e285ec9eb10243d45d10417178cb2eb76e0cbb184d0aa4378b503489fa12ee78
     # via -r .konflux/requirements-build.in
-packaging==26.3 \
-    --hash=sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79 \
-    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+packageurl-python==0.17.6 \
+    --hash=sha256:1252ce3a102372ca6f86eb968e16f9014c4ba511c5c37d95a7f023e2ca6e5c25 \
+    --hash=sha256:31a85c2717bc41dd818f3c62908685ff9eebcb68588213745b14a6ee9e7df7c9
+    # via
+    #   -r .konflux/requirements-build.in
+    #   python-sbom
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
+    --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
     # via
     #   -r .konflux/requirements-build.in
     #   dunamai
     #   hatchling
+    #   python-sbom
     #   setuptools-scm
     #   vcs-versioning
     #   wheel
@@ -388,6 +402,10 @@ pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
     --hash=sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6
     # via cffi
+python-sbom==0.5.0 \
+    --hash=sha256:9d9e2075dd8d4ddcc60b52cd58551ec44239a939520bdee5be9f8f715cbae282 \
+    --hash=sha256:fc7b2c46fa40f52e587ac59cada775e83dcac231fafa90b7a71c3554527ddfb6
+    # via -r .konflux/requirements-build.in
 semantic-version==2.10.0 \
     --hash=sha256:bdabb6d336998cbb378d4b9db3a4b56a1e3235701dc05ea2690d9a997ed5041c \
     --hash=sha256:de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177
@@ -410,9 +428,9 @@ setuptools-scm==10.3.4 \
     #   -r .konflux/requirements-build.in
     #   flit-scm
     #   hatch-vcs
-tomlkit==0.15.2 \
-    --hash=sha256:05562412163a3037b94497385fb7f9204c637bc605af7a48199e41cf2272f437 \
-    --hash=sha256:83e32755ba1d20d9340bd069ee97e9f6232ba2346b63ffcba425de01f7e327a6
+tomlkit==0.15.3 \
+    --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1 \
+    --hash=sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81
     # via
     #   hatchling
     #   uv-dynamic-versioning
@@ -455,3 +473,9 @@ wheel==0.48.0 \
     --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab \
     --hash=sha256:94800765601e9171bf5d58d066e640662842bcedcbab982b2c90787a2c987322
     # via -r .konflux/requirements-build.in
+zipremove==0.10.0 \
+    --hash=sha256:04e15df7083642d5b791e51f597cffef8a92d770ecf5160c529b5a7b53b40100 \
+    --hash=sha256:3c5957c115447b54299d3a23128764b59c4558fc98c4b878ff2dbc5db8a62021
+    # via
+    #   -r .konflux/requirements-build.in
+    #   python-sbom
