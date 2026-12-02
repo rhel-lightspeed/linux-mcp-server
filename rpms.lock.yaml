@@ -32,27 +32,27 @@ arches:
     name: gcc-c++
     evr: 14.4.1-5.el10_3
     sourcerpm: gcc-14.4.1-5.el10_3.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-2.52.0-1.el10.aarch64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-2.52.1-1.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 47102
-    checksum: sha256:9967a7776580644099e36550cbf54e76d5e9392b78b4f0e1710394668fb56376
+    size: 46369
+    checksum: sha256:35889652626661cba4fb7a2694d35cb30f89cb4b3e2bbbec55d751b0060daffd
     name: git
-    evr: 2.52.0-1.el10
-    sourcerpm: git-2.52.0-1.el10.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-core-2.52.0-1.el10.aarch64.rpm
+    evr: 2.52.1-1.el10_3
+    sourcerpm: git-2.52.1-1.el10_3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-core-2.52.1-1.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 5496689
-    checksum: sha256:fc11e7fda96ac74d76c9393e34d86a966fd2f0f3f10b8ab3295e7135d5f2ef1e
+    size: 5495740
+    checksum: sha256:fb6085a743ea179c8e29ed0b1e334c28fd2e7ab2f98952d1e113891c57adfede
     name: git-core
-    evr: 2.52.0-1.el10
-    sourcerpm: git-2.52.0-1.el10.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-core-doc-2.52.0-1.el10.noarch.rpm
+    evr: 2.52.1-1.el10_3
+    sourcerpm: git-2.52.1-1.el10_3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/git-core-doc-2.52.1-1.el10_3.noarch.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 3377934
-    checksum: sha256:0a69ab9204f3994ae5c16ca3e8fdf15a650918ca16c0e7c660c9afda69123142
+    size: 3379925
+    checksum: sha256:14cbe2d9317d361f09091925bc8d883cfed7cc7c4486b751d99c3e6ce92a06fb
     name: git-core-doc
-    evr: 2.52.0-1.el10
-    sourcerpm: git-2.52.0-1.el10.src.rpm
+    evr: 2.52.1-1.el10_3
+    sourcerpm: git-2.52.1-1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/glibc-devel-2.39-147.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
     size: 596394
@@ -60,13 +60,13 @@ arches:
     name: glibc-devel
     evr: 2.39-147.el10_3
     sourcerpm: glibc-2.39-147.el10_3.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.21.1.el10_3.aarch64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.22.1.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 3556549
-    checksum: sha256:4df9e7d771ed3e055a5c29672d451e79c8b39d2c4f7f3a767f05910cb7b52d44
+    size: 3565981
+    checksum: sha256:16db81d3f6f71654b7c96f4c4ed5011155d6505b751fd5b451bdb8725ac84c6c
     name: kernel-headers
-    evr: 6.12.0-264.21.1.el10_3
-    sourcerpm: kernel-6.12.0-264.21.1.el10_3.src.rpm
+    evr: 6.12.0-264.22.1.el10_3
+    sourcerpm: kernel-6.12.0-264.22.1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/keyutils-libs-devel-1.6.3-5.el10.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
     size: 66529
@@ -333,13 +333,13 @@ arches:
     name: perl-Getopt-Std
     evr: 1.14-515.el10_2
     sourcerpm: perl-5.40.2-515.el10_2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/p/perl-Git-2.52.0-1.el10.noarch.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/p/perl-Git-2.52.1-1.el10_3.noarch.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 44019
-    checksum: sha256:3294e57cc05763a07f3ee1d1f1f3707d2b88afee72fb9fb90215bcce9e5d7a36
+    size: 43253
+    checksum: sha256:eac04f0a482a90ac1d5003a691ccc6470c0ef27a2db6be0b2e1dbe5b22576d8c
     name: perl-Git
-    evr: 2.52.0-1.el10
-    sourcerpm: git-2.52.0-1.el10.src.rpm
+    evr: 2.52.1-1.el10_3
+    sourcerpm: git-2.52.1-1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/p/perl-HTTP-Tiny-0.088-512.el10.noarch.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
     size: 61006
@@ -978,12 +978,12 @@ arches:
     evr: 2.40.2-24.el10_3.24
     sourcerpm: util-linux-2.40.2-24.el10_3.24.src.rpm
   source:
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/source/SRPMS/Packages/g/git-2.52.0-1.el10.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/source/SRPMS/Packages/g/git-2.52.1-1.el10_3.src.rpm
     repoid: ubi-10-for-aarch64-appstream-source-rpms
-    size: 8050887
-    checksum: sha256:57b2e6edcc8de562d6ce4b67068aadc9c2fe2f913f0076bbb9f4de04cb062faf
+    size: 8056569
+    checksum: sha256:021dd7614b7cb5e7b58c2c8b7f226d41142d87ef7ff3bc7063a0e1716fb2e370
     name: git
-    evr: 2.52.0-1.el10
+    evr: 2.52.1-1.el10_3
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/source/SRPMS/Packages/l/libmpc-1.3.1-7.el10.src.rpm
     repoid: ubi-10-for-aarch64-appstream-source-rpms
     size: 796515
