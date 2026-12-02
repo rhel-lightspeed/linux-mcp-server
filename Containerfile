@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi10-minimal:10.2-1793863917@sha256:c3fe95ec9f53a3888c47314eb4d08bde09ebde646a428137b445091afe1daf89 as base
+FROM registry.access.redhat.com/ubi10-minimal:10.3-1795196920@sha256:d63890a635f8f19177bce1775f74f587a47f4456844f1392456c4e3673a48753 as base
 
 FROM base as build
 
@@ -53,7 +53,6 @@ LABEL distribution-scope=private
 LABEL io.k8s.description="MCP Server for inspecting Linux"
 LABEL io.k8s.display-name="Linux MCP Server"
 LABEL io.openshift.tags="rhel,mcp,linux"
-LABEL konflux.additional-tags=${VERSION}
 LABEL name=linux-mcp-server
 LABEL org.opencontainers.image.created=${SOURCE_DATE_EPOCH}
 LABEL release=${PSEUDO_VERSION}

@@ -15,8 +15,13 @@ on:
       - 'src/linux_mcp_server/**'
       - 'scripts/verify_installation.sh'
 
+# The install methods resolve dependencies fresh rather than from uv.lock, so
+# this runs unreviewed third-party code - in the default branch's cache scope
+# on a push to main. It must not get a write-capable token or save to the
+# cache. See docs/development/ci-hardening.md.
 permissions:
   contents: read
+cache-mode: read
 
 env:
   PIP_DISABLE_PIP_VERSION_CHECK: 1
@@ -31,7 +36,6 @@ jobs:
       fail-fast: false
       matrix:
         python-version:
-          - "3.10"
           - "3.11"
           - "3.12"
           - "3.13"
@@ -55,7 +59,7 @@ jobs:
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: true
-          prune-cache: false
+          save-cache: false
           
       - name: Run Installation and Verification
         shell: bash

@@ -17,6 +17,9 @@ permissions:
   pages: write
   id-token: write
 
+# Builds what is deployed to GitHub Pages. See docs/development/ci-hardening.md.
+cache-mode: none
+
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -36,8 +39,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          enable-cache: true
-          prune-cache: false
+          enable-cache: false
 
       - name: Install dependencies
         run: uv sync --locked --group docs

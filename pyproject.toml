@@ -36,7 +36,6 @@ classifiers = [
     "Natural Language :: English",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -60,11 +59,14 @@ linux-mcp-server = "linux_mcp_server.__main__:cli"
 
 [dependency-groups]
 dev = [
-    "ipdb",
-    "ipython",
     "shiv",
+    {include-group = "eval"},
     {include-group = "lint"},
     {include-group = "test"},
+]
+
+eval = [
+    "typer"
 ]
 
 lint = [
@@ -91,7 +93,7 @@ docs = [
 # PyPI yet, so pulled from git; this is a dev-only group and never ends up in
 # the runtime requirements Hermeto prefetches.
 slushy = [
-    # slushy-build requires Python >=3.12; gate the marker so the >=3.10/3.11
+    # slushy-build requires Python >=3.12; gate the marker so the >=3.11
     # resolution splits stay satisfiable. CI runs this group on >=3.12.
     "slushy-build ; python_version >= '3.12'",
 ]
@@ -182,7 +184,7 @@ include = [
 ignore = [
     "src/linux_mcp_server/_vendor/*/*"
 ]
-pythonVersion = "3.10"
+pythonVersion = "3.11"
 
 [tool.ruff]
 line-length = 120
@@ -225,9 +227,6 @@ ignore = [
 "tests/*" = ["TID251"]
 
 [tool.ruff.lint.isort]
-# requires-python is >=3.10, so ruff files tomllib as third-party. Nothing
-# under src/ may import it, but scripts/ runs on the CI interpreter (3.11+).
-extra-standard-library = ["tomllib"]
 case-sensitive = false
 force-single-line = true
 lines-after-imports = 2
@@ -242,8 +241,9 @@ exclude-newer = "7 days"
 slushy-build = { git = "https://github.com/owtaylor/slushy-build" }
 
 # Packages whose `exclude-newer` cooldown has been waived to land a security
-# fix immediately. Maintained by .github/workflows/security-updates.yml; an
-# entry stops mattering once the fixed release is older than the global
-# cooldown above, so stale entries are harmless.
+# fix immediately. Maintained by .github/workflows/security-updates.yml, which
+# adds an entry when the fixed release is too new to be locked without one; an
+# entry stops mattering once that release is older than the global cooldown
+# above, so stale entries are harmless.
 [tool.uv.exclude-newer-package]
 pyasn1 = "0 days"
