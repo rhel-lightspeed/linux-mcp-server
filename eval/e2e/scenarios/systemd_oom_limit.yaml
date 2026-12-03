@@ -1,0 +1,44 @@
+# Copied from the linux-mcp-diagnostics project by Keerthana Panyam and contributors:
+# https://github.com/panyamkeerthana/linux-mcp-diagnostics/blob/ff107819f025e0b0cbc5028352d4eae6b95cb172/scenarios/03_systemd_oom_limit/scenario.yaml
+#
+# Prompt Example: The chronyd service on <ip> is crashing or failing to stay active.
+# Job for chronyd.service failed because of an out-of-memory (OOM) siutation.
+# Provide diagnosis and a fix for this.
+---
+- name: "Scenario 3: OOM Kill via Systemd"
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Ensure chronyd is installed
+      ansible.builtin.dnf:
+        name: chrony
+        state: present
+
+    - name: Ensure chronyd is running before breaking it
+      ansible.builtin.systemd:
+        name: chronyd
+        state: started
+        enabled: yes
+
+    - name: Apply 1MB memory limit
+      command: systemctl set-property chronyd.service MemoryMax=1M
+
+    - name: Restart service (expected to FAIL due to OOM limit)
+      systemd:
+        name: chronyd
+        state: restarted
+      failed_when: false
+
+    - name: Wait for potential failure
+      pause:
+        seconds: 5
+
+    - name: Verify the break
+      command: systemctl status chronyd
+      register: status
+      failed_when: false
+
+    - name: Show result
+      debug:
+        msg: "{{ status.stdout_lines }}"
