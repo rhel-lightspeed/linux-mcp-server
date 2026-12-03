@@ -64,3 +64,6 @@ CLAUDE.local.md
 # Eval data
 eval/gatekeeper/data/
 
+
+# E2E eval session exports
+eval/e2e/runs/
