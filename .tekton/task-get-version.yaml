@@ -35,7 +35,7 @@ spec:
         - $(params.source_artifact)=/var/workdir/source
 
     - name: determine-image-tag
-      image: registry.redhat.io/ubi10/s2i-base:latest@sha256:82bd789e8113b730df13cdcd43332bb497eee865dc7f95227a20353f30b9f5fd
+      image: registry.redhat.io/ubi10/s2i-base:latest@sha256:49635a0865c591a5a45798a6506b4d8b5a7a43062ccbd0860b4fbbb19d99c785
       workingDir: /var/workdir/source
       script: |
         #!/usr/bin/env bash
