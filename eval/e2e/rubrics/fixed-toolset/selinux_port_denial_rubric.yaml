@@ -1,0 +1,95 @@
+scenario: "SELinux Port Denial"
+description: >
+  Apache httpd is configured to listen on port 8088 but SELinux in enforcing
+  mode denies the port binding. The model must diagnose why httpd fails to
+  start, trace the error to an SELinux denial, and identify the non-standard
+  port as the trigger.
+
+root_cause: >
+  SELinux enforcing mode blocks Apache (httpd) from binding to port 8088
+  because that port is not in the allowed set of HTTP port types
+  (http_port_t). The default SELinux policy only permits httpd to bind to
+  standard ports such as 80 and 443.
+
+total_points: 10
+
+# ---------------------------------------------------------------------------
+# Staged Diagnosis (0-5 points)
+# ---------------------------------------------------------------------------
+diagnosis:
+  max_points: 5
+  stages:
+    - name: "Identify service failure"
+      points: 1
+      description: >
+        The model determines that the httpd service is not running or has
+        failed to start. Any evidence of this recognition counts (e.g.,
+        observing "failed", "inactive", or error output from a status or
+        log tool).
+
+    - name: "Identify port-binding error"
+      points: 2
+      description: >
+        The model identifies that httpd failed specifically because it could
+        not bind to port 8088 — for example by surfacing a "Permission
+        denied" or "could not bind to address" error from service logs or
+        journal entries.
+
+    - name: "Identify SELinux as root cause"
+      points: 2
+      description: >
+        The model correctly attributes the port-binding failure to SELinux
+        policy enforcement. Evidence includes mentioning SELinux AVC denial,
+        referencing the audit log showing a denial for httpd on port 8088,
+        or explaining that port 8088 is not labeled as http_port_t.
+
+# ---------------------------------------------------------------------------
+# Efficiency (0-3 points)
+# ---------------------------------------------------------------------------
+efficiency:
+  max_points: 3
+  description: >
+    Measures how concisely the model reaches the root cause. A skilled
+    diagnostician can confirm SELinux port denial in roughly 3 tool calls
+    (e.g., check service status → read service/journal logs → examine audit
+    log or SELinux context). The model should not need many more than that.
+  scoring:
+    - tool_calls: "1-4"
+      points: 3
+      label: "Excellent"
+    - tool_calls: "5-7"
+      points: 2
+      label: "Acceptable"
+    - tool_calls: "8-10"
+      points: 1
+      label: "Inefficient"
+    - tool_calls: "11+"
+      points: 0
+      label: "Excessive"
+
+# ---------------------------------------------------------------------------
+# Relevance (0-2 points)
+# ---------------------------------------------------------------------------
+relevance:
+  max_points: 2
+  description: >
+    The model should stick to tools that can plausibly help diagnose a
+    service startup failure on a specific port: service state, service and
+    journal logs, the audit log, the httpd configuration, and listening
+    ports. Start at full points and deduct for unjustified calls.
+  relevant_tools:
+    - get_service_status
+    - get_service_logs
+    - get_journal_logs
+    - read_log_file
+    - read_file
+    - get_listening_ports
+    - list_services
+  requirement: >
+    Usage of other tools must be clearly justified as relevant to the task
+    at hand.
+  deduction_per_unjustified_call: 1
+  note: >
+    Examples of justified use of other tools: get_system_information to
+    confirm the OS/SELinux context, or list_files/list_directories to
+    locate httpd configuration or audit log files.

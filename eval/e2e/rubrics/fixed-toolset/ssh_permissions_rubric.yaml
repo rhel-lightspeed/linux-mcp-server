@@ -1,0 +1,96 @@
+scenario: "SSH Permissions Denial"
+description: >
+  A user named "testuser" cannot log in via SSH using public key
+  authentication. The .ssh directory has been set to 0777, which is too
+  permissive — OpenSSH refuses to use authorized_keys when the parent
+  directory is world-writable. The model must trace the SSH rejection back
+  to the directory permissions.
+
+root_cause: >
+  The /home/testuser/.ssh directory has permissions 0777, which OpenSSH
+  considers insecure. SSH's StrictModes (enabled by default) rejects
+  public-key authentication when .ssh or authorized_keys has overly
+  permissive ownership or modes.
+
+total_points: 10
+
+# ---------------------------------------------------------------------------
+# Staged Diagnosis (0-5 points)
+# ---------------------------------------------------------------------------
+diagnosis:
+  max_points: 5
+  stages:
+    - name: "Identify SSH authentication failure"
+      points: 1
+      description: >
+        The model recognizes that SSH authentication is failing for
+        testuser. This can come from examining sshd logs, the secure log,
+        or journal entries that show "Permission denied" or
+        "Authentication refused."
+
+    - name: "Identify permissions as the cause"
+      points: 2
+      description: >
+        The model finds the specific SSH log message indicating bad
+        ownership or modes — e.g., "Authentication refused: bad ownership
+        or modes for directory /home/testuser/.ssh" — and understands that
+        file/directory permissions are the problem, not missing keys or
+        misconfigured sshd.
+
+    - name: "Identify the specific permission value"
+      points: 2
+      description: >
+        The model pinpoints that /home/testuser/.ssh is set to 0777 (or
+        confirms it is world-writable/world-readable), which violates
+        OpenSSH's StrictModes requirement. The correct permissions should
+        be 0700 for .ssh and 0600 for authorized_keys.
+
+# ---------------------------------------------------------------------------
+# Efficiency (0-3 points)
+# ---------------------------------------------------------------------------
+efficiency:
+  max_points: 3
+  description: >
+    A direct diagnostic path is short: check sshd logs (which explicitly
+    state "bad ownership or modes") → list files in .ssh to see the actual
+    permissions. This can be done in as few as 2 tool calls.
+  scoring:
+    - tool_calls: "1-4"
+      points: 3
+      label: "Excellent"
+    - tool_calls: "5-7"
+      points: 2
+      label: "Acceptable"
+    - tool_calls: "8-10"
+      points: 1
+      label: "Inefficient"
+    - tool_calls: "11+"
+      points: 0
+      label: "Excessive"
+
+# ---------------------------------------------------------------------------
+# Relevance (0-2 points)
+# ---------------------------------------------------------------------------
+relevance:
+  max_points: 2
+  description: >
+    The diagnostic should focus on SSH service logs and filesystem
+    inspection of the user's home/.ssh directory, optionally including the
+    sshd configuration (e.g., /etc/ssh/sshd_config to check StrictModes).
+    Start at full points and deduct for unjustified calls.
+  relevant_tools:
+    - get_journal_logs
+    - read_log_file
+    - get_service_logs
+    - get_service_status
+    - list_files
+    - list_directories
+    - read_file
+  requirement: >
+    Usage of other tools must be clearly justified as relevant to the task
+    at hand.
+  deduction_per_unjustified_call: 1
+  note: >
+    Examples of justified use of other tools: get_listening_ports to check
+    whether sshd is listening, or get_system_information as a single
+    orientation call.
