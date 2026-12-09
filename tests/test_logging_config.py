@@ -60,7 +60,7 @@ class TestSetupLogging:
         assert "attributes" not in records[-1]
         captured = capsys.readouterr()
         assert captured.out == ""
-        assert " | INFO | linux_mcp_server | Test message" in captured.err
+        assert captured.err == f"linux-mcp-server: logging to {tmp_path}\n"
 
 
 class TestStructuredFormatter:
