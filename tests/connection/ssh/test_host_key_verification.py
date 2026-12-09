@@ -1,26 +1,4 @@
-from unittest.mock import AsyncMock
-from unittest.mock import MagicMock
-from unittest.mock import Mock
-
 import pytest
-
-
-@pytest.fixture
-def mock_asyncssh_connect(mocker):
-    """Provide a mock for asyncssh.connect that captures call arguments."""
-    mock_conn = AsyncMock()
-    mock_conn.is_closed = Mock(return_value=False)
-
-    captured_kwargs = {}
-
-    async def capture_connect(*args, **kwargs):
-        captured_kwargs.update(kwargs)
-        return mock_conn
-
-    mock_connect = MagicMock(side_effect=capture_connect)
-    mocker.patch("asyncssh.connect", mock_connect)
-
-    return captured_kwargs
 
 
 @pytest.mark.parametrize(
@@ -59,12 +37,13 @@ async def test_known_hosts_configuration(
     with caplog.at_level("WARNING"):
         await ssh_manager.get_connection("testhost")
 
+    known_hosts = mock_asyncssh_connect.call_args.kwargs["known_hosts"]
     if expect_none:
-        assert mock_asyncssh_connect["known_hosts"] is None
+        assert known_hosts is None
     elif use_custom_path:
-        assert mock_asyncssh_connect["known_hosts"] == str(custom_path)
+        assert known_hosts == str(custom_path)
     else:
-        assert mock_asyncssh_connect["known_hosts"] == str(tmp_path / ".ssh" / "known_hosts")
+        assert known_hosts == str(tmp_path / ".ssh" / "known_hosts")
 
     if expect_warning:
         assert "host key verification disabled" in caplog.text.lower()
