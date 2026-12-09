@@ -12,7 +12,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import asyncssh
 import pytest
 
 from fastmcp.exceptions import ToolError
@@ -21,7 +20,6 @@ from linux_mcp_server.audit import Event
 from linux_mcp_server.config import CONFIG
 from linux_mcp_server.config import Toolset
 from linux_mcp_server.connection.ssh import execute_command
-from linux_mcp_server.connection.ssh import SSHConnectionManager
 from linux_mcp_server.execution_context import ExecutionContext
 from linux_mcp_server.execution_context import use_execution_context
 from linux_mcp_server.gatekeeper import GatekeeperResult
@@ -966,33 +964,34 @@ class TestRejectAndGetExecutionStateMCP:
 
 
 @pytest.mark.parametrize("script_type,script", [("bash", "echo one\necho two"), ("python", "print(1)\nprint(2)")])
-async def test_script_audit_hides_wrapper(client, script_store_fresh, mocker, caplog, script_type, script):
+async def test_script_audit_hides_wrapper(
+    client, script_store_fresh, mocker, caplog, mock_connection, script_type, script
+):
 
     token = script_store_fresh.add_script("Example", script, script_type, "remote", True)
 
-    conn = mocker.Mock(spec=asyncssh.SSHClientConnection)
-    conn.run = mocker.AsyncMock(
-        spec=asyncssh.SSHClientConnection.run,
-        return_value=asyncssh.SSHCompletedProcess(exit_status=0, stdout="ok", stderr=""),
-    )
-    mocker.patch.object(SSHConnectionManager(), "get_connection", autospec=True, return_value=conn)
     mocker.patch("linux_mcp_server.connection.ssh.get_remote_bin_path", autospec=True, return_value="/bin/bash")
 
     caplog.set_level(logging.INFO)
     await client.call_tool("run_script", {"token": token})
 
     events = [r for r in caplog.records if hasattr(r, "audit_event")]
-    assert [r.audit_event for r in events] == [Event.TOOL_CALL, Event.COMMAND_COMPLETE, Event.TOOL_COMPLETE]
+    assert [r.audit_event for r in events] == [
+        Event.TOOL_CALL,
+        Event.SSH_CONNECT,
+        Event.COMMAND_COMPLETE,
+        Event.TOOL_COMPLETE,
+    ]
     assert len({r.call_id for r in events}) == 1
 
-    command = events[1]
+    command = events[2]
     assert command.command == script
     assert command.interpreter == script_type
     assert command.host == "remote"
     assert "systemd-run" not in str([r.__dict__ for r in events])
 
     expected = _wrap_script(script_store_fresh.get_script_details(token))
-    assert conn.run.call_args.args[0] == shlex.join(["/bin/bash", *expected[1:]])
+    assert mock_connection.run.call_args.args[0] == shlex.join(["/bin/bash", *expected[1:]])
 
 
 async def test_initial_and_repeat_validation_audit(client, script_store_fresh, mocker, caplog):
