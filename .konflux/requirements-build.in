@@ -72,7 +72,7 @@
 # slushy-build-source: rich-rst==2.2.0
 # slushy-build-source: rpds-py==2026.9.1
 # slushy-build-source: secretstorage==3.5.0
-# slushy-build-source: setuptools-rust==1.13.0
+# slushy-build-source: setuptools-rust==1.14.0
 # slushy-build-source: setuptools-scm==10.3.4
 # slushy-build-source: sse-starlette==3.7.1
 # slushy-build-source: starlette==1.10.0
