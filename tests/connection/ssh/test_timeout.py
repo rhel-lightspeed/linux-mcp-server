@@ -8,7 +8,6 @@ import pytest
 from asyncssh import SSHClientConnection
 
 from linux_mcp_server.connection.ssh import _execute_local
-from linux_mcp_server.connection.ssh import SSHConnectionManager
 
 
 def _make_success_mock():
@@ -29,14 +28,6 @@ def _make_timeout_mock():
         stderr="",
     )
     return AsyncMock(side_effect=timeout_error)
-
-
-@pytest.fixture
-def ssh_manager():
-    """Provide a clean SSH manager for each test."""
-    manager = SSHConnectionManager()
-    manager._connections.clear()
-    return manager
 
 
 @pytest.fixture

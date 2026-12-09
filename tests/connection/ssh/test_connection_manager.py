@@ -40,7 +40,6 @@ async def test_connection_manager_singleton():
 async def test_get_connection(mock_connection, mock_asyncssh_connect):
     """Test getting a new SSH connection."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
     await manager.get_connection("host1")
     await manager.get_connection("host1")  # Called twice to verify asyncssh.connect is only be called once
 
@@ -51,7 +50,6 @@ async def test_get_connection_user_from_config(mocker, mock_asyncssh_connect):
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "bobo")
 
     manager = SSHConnectionManager()
-    manager._connections.clear()
     await manager.get_connection("host1")
 
     assert mock_asyncssh_connect.call_args.kwargs.get("username") == "bobo"
@@ -61,7 +59,6 @@ async def test_get_connection_different_hosts(mocker, mock_asyncssh_connect):
     """Test that different hosts get different connections."""
 
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     mock_conn1 = mocker.AsyncMock(asyncssh.SSHClientConnection, return_value=False)
     mock_conn1.get_extra_info.return_value = "testuser"
@@ -82,7 +79,6 @@ async def test_get_connection_different_hosts(mocker, mock_asyncssh_connect):
 async def test_execute_remote_success(mocker, mock_asyncssh_connect, mock_connection):
     """Test successful remote command execution."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     returncode, stdout, stderr = await manager.execute_remote(["/bin/ls", "-la"], "testhost")
 
@@ -95,7 +91,6 @@ async def test_execute_remote_success(mocker, mock_asyncssh_connect, mock_connec
 async def test_execute_remote_command_failure(mocker, mock_connection):
     """Test remote command that returns non-zero exit code."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     mock_connection.run.side_effect = asyncssh.Error(1, "Raised intentionally")
     mock_get_connection = mocker.AsyncMock(asyncssh.SSHClientConnection, return_value=mock_connection)
@@ -108,7 +103,6 @@ async def test_execute_remote_command_failure(mocker, mock_connection):
 async def test_execute_remote_connection_failure(mocker, mock_asyncssh_connect):
     """Test handling of SSH connection failures."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     mock_asyncssh_connect.side_effect = asyncssh.DisconnectError(1, "Connection refused")
 
@@ -119,7 +113,6 @@ async def test_execute_remote_connection_failure(mocker, mock_asyncssh_connect):
 async def test_execute_remote_authentication_failure(mocker, mock_asyncssh_connect):
     """Test handling of authentication failures."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     mock_asyncssh_connect.side_effect = asyncssh.PermissionDenied("Auth failed")
 
@@ -130,7 +123,6 @@ async def test_execute_remote_authentication_failure(mocker, mock_asyncssh_conne
 async def test_execute_remote_uses_discovered_key(mocker, mock_asyncssh_connect):
     """Test that remote execution uses discovered SSH key."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
     manager._ssh_key = "/home/user/.ssh/id_ed25519"
 
     await manager.execute_remote(["ls"], "testhost")
@@ -143,7 +135,6 @@ async def test_execute_remote_uses_discovered_key(mocker, mock_asyncssh_connect)
 async def test_close_connections(mocker, mock_asyncssh_connect):
     """Test closing all connections."""
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     mock_conn1 = mocker.AsyncMock(asyncssh.SSHClientConnection, return_value=False, wait_closed=mocker.AsyncMock())
     mock_conn1.get_extra_info.return_value = "testuser"
@@ -169,7 +160,6 @@ async def test_get_connection_uses_custom_ssh_key_from_context(mocker, mock_asyn
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "defaultuser")
 
     manager = SSHConnectionManager()
-    manager._connections.clear()
     manager._ssh_key = "/default/.ssh/id_rsa"
 
     context = ExecutionContext(ssh_key_path=Path("/custom/.ssh/custom_key"))
@@ -186,7 +176,6 @@ async def test_get_connection_uses_custom_username_from_context(mocker, mock_asy
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "defaultuser")
 
     manager = SSHConnectionManager()
-    manager._connections.clear()
 
     context = ExecutionContext(ssh_key_user="customuser")
 
@@ -199,7 +188,6 @@ async def test_get_connection_uses_custom_username_from_context(mocker, mock_asy
 
 async def test_pooled_connection_logs_success_once(mocker, mock_connection, mock_asyncssh_connect, caplog):
     manager = SSHConnectionManager()
-    mocker.patch.object(manager, "_connections", {})
     mocker.patch.object(manager, "_ssh_key", "/example/key")
 
     with caplog.at_level(logging.INFO):
