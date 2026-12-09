@@ -295,6 +295,8 @@ class Config(BaseSettings):
     # Seconds between SSH keepalive probes; a peer that misses three in a row is
     # treated as dead, so a silently dropped connection fails instead of hanging.
     ssh_keepalive_interval: int = Field(default=15, ge=1)
+    # Seconds an unused pooled SSH connection stays open before it is closed
+    ssh_idle_timeout: int = Field(default=300, ge=1)
 
     # SSH host key verification (security)
     verify_host_keys: bool = True

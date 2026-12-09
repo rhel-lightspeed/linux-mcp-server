@@ -85,6 +85,7 @@ class _PooledConnection:
         self.key = key
         self.connecting = connecting
         self.active = 0  # Number of callers currently using the connection
+        self.idle_timer: asyncio.TimerHandle | None = None
 
     @property
     def conn(self) -> asyncssh.SSHClientConnection:
@@ -97,6 +98,18 @@ class _PooledConnection:
             return False
         return self.connecting.exception() is not None or self.conn.is_closed()
 
+    def close(self) -> None:
+        """Close the connection, or stop opening it."""
+        if not self.connecting.done():
+            self.connecting.cancel()
+        elif not self.is_closed():
+            self.conn.close()
+
+    def cancel_idle_timer(self) -> None:
+        if self.idle_timer is not None:
+            self.idle_timer.cancel()
+            self.idle_timer = None
+
 
 class SSHConnectionManager:
     """
@@ -104,7 +117,8 @@ class SSHConnectionManager:
 
     This class implements a singleton pattern to maintain a pool of SSH connections
     across the lifetime of the application, improving performance by reusing
-    connections to the same hosts.
+    connections to the same hosts. A connection that no command has used for
+    CONFIG.ssh_idle_timeout seconds is closed and dropped from the pool.
     """
 
     _instance: Optional["SSHConnectionManager"] = None
@@ -132,7 +146,8 @@ class SSHConnectionManager:
         """
         Get the pooled connection to a host, connecting if needed, and mark it in use.
 
-        The caller must hand it back with _release_pooled() when done.
+        A connection in use is never closed for being idle. The caller must hand it back
+        with _release_pooled() when done.
 
         Raises:
             ConnectionError: If connection fails
@@ -153,6 +168,7 @@ class SSHConnectionManager:
         pooled = self._connections.get(key)
         if pooled is not None and pooled.is_closed():
             logger.debug(f"SSH_POOL: remove_closed_connection | connection={key}")
+            pooled.cancel_idle_timer()
             del self._connections[key]
             pooled = None
 
@@ -166,6 +182,7 @@ class SSHConnectionManager:
         else:
             logger.debug(f"SSH_REUSE: {key} | pool_size={len(self._connections)}")
 
+        pooled.cancel_idle_timer()
         pooled.active += 1
         try:
             # Shielded, so that a caller giving up does not stop the connection opening for others
@@ -185,8 +202,18 @@ class SSHConnectionManager:
         return pooled
 
     def _release_pooled(self, pooled: _PooledConnection) -> None:
-        """Hand back a connection from _take_pooled()."""
+        """Hand back a connection from _take_pooled(); once no one is using it, it may be closed as idle."""
         pooled.active -= 1
+        # A connection that was replaced in the pool while in use is no longer ours to manage.
+        if pooled.active == 0 and self._connections.get(pooled.key) is pooled:
+            pooled.idle_timer = asyncio.get_running_loop().call_later(CONFIG.ssh_idle_timeout, self._close_idle, pooled)
+
+    def _close_idle(self, pooled: _PooledConnection) -> None:
+        """Close a pooled connection that no one has used for CONFIG.ssh_idle_timeout seconds."""
+        logger.debug(f"SSH_POOL: close_idle_connection | connection={pooled.key}")
+        pooled.idle_timer = None
+        del self._connections[pooled.key]
+        pooled.close()
 
     async def _connect(
         self, host: Host, key: str, ssh_key: str | None, username: str | None
@@ -309,6 +336,7 @@ class SSHConnectionManager:
         logger.debug(f"Closing {connection_count} SSH connections")
 
         for key, pooled in list(self._connections.items()):
+            pooled.cancel_idle_timer()
             try:
                 logger.debug(f"SSH_CLOSE: {key}")
                 conn = await pooled.connecting
