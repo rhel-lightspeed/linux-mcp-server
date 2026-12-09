@@ -171,6 +171,19 @@ async def test_execute_remote_command_failure(mocker, mock_connection):
         await manager.execute_remote(["/invalid_command"], "testhost")
 
 
+async def test_execute_remote_connection_lost_while_running(mock_connection, caplog):
+    """A command cut off by a lost connection reports no exit status; that must not look like success."""
+    manager = SSHConnectionManager()
+    mock_connection.run.return_value = asyncssh.SSHCompletedProcess(exit_status=None, stdout="", stderr="")
+
+    with caplog.at_level(logging.INFO), pytest.raises(ConnectionError, match="lost before the command finished"):
+        await manager.execute_remote(["/usr/bin/sleep", "500"], "testhost")
+
+    (record,) = [r for r in caplog.records if getattr(r, "audit_event", None) == Event.COMMAND_COMPLETE]
+    assert record.status == "error"
+    assert "testuser@testhost" in record.error
+
+
 async def test_execute_remote_connection_failure(mocker, mock_asyncssh_connect):
     """Test handling of SSH connection failures."""
     manager = SSHConnectionManager()
