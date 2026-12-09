@@ -160,6 +160,10 @@ class SSHConnectionManager:
                 "host": host,
                 "known_hosts": known_hosts,
                 "passphrase": CONFIG.key_passphrase.get_secret_value() or None,
+                # Detect a peer that has silently gone away (no FIN or RST) instead of
+                # waiting minutes for TCP to give up; a pending channel open or command
+                # fails with ConnectionLost once keepalives go unanswered.
+                "keepalive_interval": CONFIG.ssh_keepalive_interval,
             }
 
             # Use custom SSH key if provided, otherwise use default
