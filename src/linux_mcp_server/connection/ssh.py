@@ -322,7 +322,15 @@ class SSHConnectionManager:
                 except asyncssh.Error as exc:
                     raise ConnectionError(f"Failed to execute command on {host}: {exc}") from exc
 
-                return_code = result.exit_status if result.exit_status is not None else 0
+                # asyncssh returns rather than raising when the connection drops while the command
+                # runs (e.g. keepalives went unanswered); the command then reported no exit status.
+                if result.exit_status is None:
+                    raise ConnectionError(
+                        f"Connection to {conn.get_extra_info('username')}@{host} was lost before the command "
+                        "finished; it may or may not have completed"
+                    )
+
+                return_code = result.exit_status
                 execution.set_exit_status(return_code)
 
                 stdout = result.stdout if result.stdout else b"" if encoding is None else ""
