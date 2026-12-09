@@ -184,13 +184,9 @@ BASH_STRICT_PREAMBLE = "set -euo pipefail; "
 # currently executing, so `systemd-run --wait` never reports completion.
 SYSTEMD_RUN_DESCRIPTION = "linux-mcp-server script"
 
-# NoNewPrivileges= is deliberately not set. The sandbox runs as root with full
-# capabilities, so blocking setuid binaries and file capabilities gains nothing. What it
-# does block is SELinux domain transitions: an explicitly requested one fails with EPERM,
-# which breaks every rpm scriptlet in a write script (dnf reports success while %post
-# never ran), and an automatic one is silently skipped, leaving the program in the
-# unconfined initrc_t instead of its confined domain. If we ever add a sandbox mode that
-# doesn't run as root, setting NoNewPrivileges=true there would be useful.
+# If we add a sandbox mode that doesn't run as root, setting NoNewPrivileges=true could be useful,
+# but the main effect of setting it for root would be to block SELinux domain transitions -
+# even those that make things *more* restrictive.
 SYSTEMD_RUN_ARGS = [
     "--quiet",
     "--pipe",
