@@ -184,6 +184,9 @@ BASH_STRICT_PREAMBLE = "set -euo pipefail; "
 # currently executing, so `systemd-run --wait` never reports completion.
 SYSTEMD_RUN_DESCRIPTION = "linux-mcp-server script"
 
+# If we add a sandbox mode that doesn't run as root, setting NoNewPrivileges=true could be useful,
+# but the main effect of setting it for root would be to block SELinux domain transitions -
+# even those that make things *more* restrictive.
 SYSTEMD_RUN_ARGS = [
     "--quiet",
     "--pipe",
@@ -192,7 +195,6 @@ SYSTEMD_RUN_ARGS = [
     f"--description={shlex.quote(SYSTEMD_RUN_DESCRIPTION)}",
     "--property=WorkingDirectory=/tmp",
     "--property=PrivateTmp=true",
-    "--property=NoNewPrivileges=true",
 ]
 SYSTEMD_RUN_READONLY_ARGS = [
     "--property=ReadOnlyPaths=/",

@@ -190,7 +190,8 @@ class TestWrapScript:
         )
         cmd = _wrap_script(details)
         inner = cmd[2]
-        assert "--property=WorkingDirectory=/tmp --property=PrivateTmp=true --property=NoNewPrivileges=true" in inner
+        for prop in ["--property=WorkingDirectory=/tmp", "--property=PrivateTmp=true"]:
+            assert prop in inner
 
         readonly_args = "--property=ReadOnlyPaths=/ --property=RestrictAddressFamilies=AF_UNIX"
         if readonly:
@@ -410,7 +411,7 @@ class TestRunScriptMCP:
 
         inner = wrapped_command[2]
         assert "SCRIPT='set -euo pipefail; echo output'" in inner
-        assert "--property=WorkingDirectory=/tmp --property=PrivateTmp=true --property=NoNewPrivileges=true" in inner
+        assert "--property=WorkingDirectory=/tmp --property=PrivateTmp=true" in inner
         assert "--property=ReadOnlyPaths=/ --property=RestrictAddressFamilies=AF_UNIX" in inner
 
     async def test_success_string_stdout(
