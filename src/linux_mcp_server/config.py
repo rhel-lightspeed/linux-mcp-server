@@ -292,6 +292,10 @@ class Config(BaseSettings):
     key_passphrase: SecretStr = SecretStr("")
     search_for_ssh_key: bool = False
 
+    # Seconds between SSH keepalive probes; a peer that misses three in a row is
+    # treated as dead, so a silently dropped connection fails instead of hanging.
+    ssh_keepalive_interval: int = Field(default=15, ge=1)
+
     # SSH host key verification (security)
     verify_host_keys: bool = True
     known_hosts_path: Path | None = None  # Custom path to known_hosts file
