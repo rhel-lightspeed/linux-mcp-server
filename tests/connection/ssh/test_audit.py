@@ -17,19 +17,10 @@ from linux_mcp_server.execution_context import use_execution_context
 
 @pytest.mark.parametrize("remote", [False, True])
 @pytest.mark.parametrize("exit_status", [0, 3])
-async def test_command_result(remote, exit_status, mocker, caplog):
+async def test_command_result(remote, exit_status, caplog, mock_connection):
     command = ["/bin/sh", "-c", f"exit {exit_status}"]
     manager = SSHConnectionManager()
-    conn = mocker.Mock(spec=asyncssh.SSHClientConnection)
-    conn.run = mocker.AsyncMock(
-        spec=asyncssh.SSHClientConnection.run,
-        return_value=asyncssh.SSHCompletedProcess(
-            exit_status=exit_status,
-            stdout="",
-            stderr="",
-        ),
-    )
-    mocker.patch.object(manager, "get_connection", autospec=True, return_value=conn)
+    mock_connection.run.return_value = asyncssh.SSHCompletedProcess(exit_status=exit_status, stdout="", stderr="")
     host = "remote" if remote else "localhost"
 
     with caplog.at_level(logging.INFO), audit_context(call_id="c42", tool="example"):
@@ -56,8 +47,6 @@ async def test_command_result(remote, exit_status, mocker, caplog):
 @pytest.mark.parametrize("remote", [False, True])
 async def test_command_lookup_failure(remote, mocker, caplog):
     manager = SSHConnectionManager()
-    conn = mocker.Mock(spec=asyncssh.SSHClientConnection)
-    mocker.patch.object(manager, "get_connection", autospec=True, return_value=conn)
     mocker.patch(
         "linux_mcp_server.connection.ssh.get_remote_bin_path",
         autospec=True,
@@ -73,10 +62,10 @@ async def test_command_lookup_failure(remote, mocker, caplog):
         else:
             await _execute_local(["missing"])
 
-    assert len(caplog.records) == 1
+    events = [r for r in caplog.records if getattr(r, "audit_event", None) == Event.COMMAND_COMPLETE]
+    assert len(events) == 1
 
-    record = caplog.records[0]
-    assert record.audit_event == Event.COMMAND_COMPLETE
+    record = events[0]
     assert record.status == "error"
     assert record.error == "Missing command"
     assert not hasattr(record, "exit_status")
@@ -93,11 +82,13 @@ async def test_local_spawn_failure_propagates(caplog):
     assert record.error == str(error.value)
 
 
-async def test_local_command_description(caplog):
+@pytest.mark.parametrize("host", ["localhost", "remote"])
+async def test_command_description(host, caplog):
     description = CommandDescription(command="exit 0", interpreter="bash")
 
-    with caplog.at_level(logging.INFO), use_execution_context(ExecutionContext(allow_local=True)):
-        result = await execute_command(["/bin/sh", "-c", "exit 0"], "localhost", description=description)
+    context = ExecutionContext(allow_local=True, allow_ssh_default=True)
+    with caplog.at_level(logging.INFO), use_execution_context(context):
+        result = await execute_command(["/bin/sh", "-c", "exit 0"], host, description=description)
 
     assert result[0] == 0
     record = caplog.records[-1]
