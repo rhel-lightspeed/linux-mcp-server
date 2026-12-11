@@ -4,16 +4,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from linux_mcp_server.connection.ssh import SSHConnectionManager
-
-
-@pytest.fixture
-def ssh_manager():
-    """Provide a clean SSH manager for each test."""
-    manager = SSHConnectionManager()
-    manager._connections.clear()
-    return manager
-
 
 @pytest.fixture
 def mock_asyncssh_connect(mocker):
