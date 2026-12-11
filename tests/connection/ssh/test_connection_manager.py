@@ -222,6 +222,7 @@ async def test_execute_remote_holds_connection_only_while_running(mock_connectio
 
     (pooled,) = manager._connections.values()
     assert pooled.active == 0
+    assert pooled.idle_timer is not None
 
 
 async def test_close_connections(mocker, mock_asyncssh_connect):
@@ -292,3 +293,153 @@ async def test_pooled_connection_logs_success_once(mocker, mock_connection, mock
     assert events[0].key_path == "/example/key"
     assert events[0].reused is False
     mock_asyncssh_connect.assert_awaited_once()
+
+
+IDLE_TIMEOUT = 0.05
+
+
+@pytest.fixture
+async def idle_timeout(mocker):
+    """Close pooled connections after IDLE_TIMEOUT seconds unused.
+
+    Fails the test if an idle timer callback raises, which asyncio would otherwise only log.
+    """
+    mocker.patch("linux_mcp_server.connection.ssh.CONFIG.ssh_idle_timeout", IDLE_TIMEOUT)
+    errors = []
+    asyncio.get_running_loop().set_exception_handler(lambda loop, context: errors.append(context))
+
+    yield
+
+    assert errors == []
+
+
+async def wait_past_idle_timeout():
+    await asyncio.sleep(IDLE_TIMEOUT * 2)
+
+
+async def test_idle_connection_is_closed_and_replaced(
+    idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection
+):
+    ssh_manager._release_pooled(await ssh_manager._take_pooled("host1"))
+    mock_connection.close.assert_not_called()
+
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_called_once_with()
+    assert ssh_manager._connections == {}
+
+    await ssh_manager._take_pooled("host1")
+    assert mock_asyncssh_connect.await_count == 2
+
+
+async def test_connection_in_use_is_not_closed_when_idle(
+    idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection
+):
+    ssh_manager._release_pooled(await ssh_manager._take_pooled("host1"))  # Starts the idle countdown
+    pooled = await ssh_manager._take_pooled("host1")
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_not_called()
+
+    # The countdown restarts once the last user hands the connection back
+    second = await ssh_manager._take_pooled("host1")
+    ssh_manager._release_pooled(pooled)
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_not_called()
+
+    ssh_manager._release_pooled(second)
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_called_once_with()
+    assert ssh_manager._connections == {}
+
+
+async def test_replaced_connection_does_not_close_its_replacement(
+    idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection, make_connection
+):
+    """A connection that dies while in use is replaced; handing it back must not touch the replacement."""
+    dead = await ssh_manager._take_pooled("host1")
+    mock_connection.is_closed.return_value = True
+    replacement = make_connection()
+    mock_asyncssh_connect.return_value = replacement
+    current = await ssh_manager._take_pooled("host1")
+
+    ssh_manager._release_pooled(dead)
+    await wait_past_idle_timeout()
+
+    assert list(ssh_manager._connections.values()) == [current]
+
+    ssh_manager._release_pooled(current)
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_not_called()
+    replacement.close.assert_called_once_with()
+    assert ssh_manager._connections == {}
+
+
+async def test_idle_connection_that_died_is_replaced(
+    idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection, make_connection
+):
+    """The idle countdown of a connection replaced because it died must not close its replacement."""
+    ssh_manager._release_pooled(await ssh_manager._take_pooled("host1"))  # Starts the idle countdown
+    mock_connection.is_closed.return_value = True
+    replacement = make_connection()
+    mock_asyncssh_connect.return_value = replacement
+
+    current = await ssh_manager._take_pooled("host1")
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_not_called()
+    assert list(ssh_manager._connections.values()) == [current]
+
+    ssh_manager._release_pooled(current)
+    await wait_past_idle_timeout()
+
+    replacement.close.assert_called_once_with()
+
+
+async def test_close_all_cancels_idle_timers(idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection):
+    ssh_manager._release_pooled(await ssh_manager._take_pooled("host1"))
+
+    await ssh_manager.close_all()
+    await wait_past_idle_timeout()
+
+    mock_connection.close.assert_called_once_with()
+
+
+async def test_idle_connection_still_opening_is_abandoned(
+    idle_timeout, ssh_manager, mock_asyncssh_connect, mock_connection
+):
+    """If everyone waiting for a connection gives up and it is still opening when idle, opening it is abandoned."""
+    connect_cancelled = asyncio.Event()
+
+    async def hanging_connect(**kwargs):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            connect_cancelled.set()
+            raise
+
+    mock_asyncssh_connect.side_effect = hanging_connect
+    waiting = asyncio.create_task(ssh_manager._take_pooled("host1"))
+    await asyncio.sleep(0)
+    waiting.cancel()
+    await wait_past_idle_timeout()
+
+    assert connect_cancelled.is_set()
+    assert ssh_manager._connections == {}
+
+    mock_asyncssh_connect.side_effect = None
+    pooled = await ssh_manager._take_pooled("host1")
+    assert pooled.conn is mock_connection
+
+
+async def test_failed_connection_is_dropped_when_idle(idle_timeout, ssh_manager, mock_asyncssh_connect):
+    mock_asyncssh_connect.side_effect = asyncssh.DisconnectError(1, "Connection refused")
+    with pytest.raises(ConnectionError):
+        await ssh_manager._take_pooled("host1")
+
+    await wait_past_idle_timeout()
+
+    assert ssh_manager._connections == {}
