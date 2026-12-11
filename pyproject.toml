@@ -26,7 +26,8 @@ dependencies = [
     "fakeredis<2.35",
 ]
 dynamic = ["version"]
-license-files = ["LICENSE", "licenses/GPL-3.0.txt"]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -136,10 +137,8 @@ data_file = "coverage/.data"
 source = [
     "src",
     "tests",
-    "src/linux_mcp_server/_vendor/__init__.py",
 ]
 omit = [
-    "src/linux_mcp_server/_vendor/*/*",
     ".venv/*"  # VS Code is including these files in reports for an unknown reason
 ]
 
@@ -180,9 +179,6 @@ include = [
     "scripts",
     "src",
     "tests",
-]
-ignore = [
-    "src/linux_mcp_server/_vendor/*/*"
 ]
 pythonVersion = "3.11"
 

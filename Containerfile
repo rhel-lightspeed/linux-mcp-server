@@ -61,7 +61,6 @@ LABEL url="https://github.com/rhel-lightspeed/linux-mcp-server"
 LABEL vendor="Red Hat, Inc."
 LABEL version=${VERSION}
 
-ADD licenses/ /licenses/
 ADD LICENSE /licenses/Apache-2.0.txt
 
 RUN --mount=type=bind,source=scripts/container-install-rpms.sh,target=/tmp/install-rpms.sh \
