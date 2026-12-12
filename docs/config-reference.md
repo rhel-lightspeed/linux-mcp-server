@@ -113,7 +113,7 @@ Built-in rules cover credentials such as passwords, API keys, tokens, PEM privat
 
 | Option / Env Var | Default | Description |
 |------------------|---------|-------------|
-| `--log-output`<br>`LINUX_MCP_LOG_OUTPUT` | `files` | Destination: `files` (rotating text and JSON files plus text stderr), `stdout`, or `stderr`. `stdout` requires an HTTP transport. |
+| `--log-output`<br>`LINUX_MCP_LOG_OUTPUT` | `files` | Destination: `files` (rotating text and JSON files), `stdout`, or `stderr`. `stdout` requires an HTTP transport. |
 | `--log-format`<br>`LINUX_MCP_LOG_FORMAT` | `text` | Stream format: `text` or `json`. Applies to `stdout`/`stderr` output; ignored in `files` mode. |
 | `--log-dir`<br>`LINUX_MCP_LOG_DIR` | `~/.local/share/linux-mcp-server/logs` | Directory for server logs; used only with `--log-output=files` |
 | `--log-level`<br>`LINUX_MCP_LOG_LEVEL` | `default` | `default`, `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. `default` is INFO and above for linux-mcp-server itself, but WARNING and above for libraries it uses. |
