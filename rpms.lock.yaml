@@ -60,13 +60,13 @@ arches:
     name: glibc-devel
     evr: 2.39-147.el10_3.2
     sourcerpm: glibc-2.39-147.el10_3.2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.24.1.el10_3.aarch64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.25.1.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 3573293
-    checksum: sha256:2ec5b4166fa7e927467675dc3232f2b77f107968640b59ecbc63441eed17d394
+    size: 3585781
+    checksum: sha256:2981e13e7ad1c7887a4375d543ea75bbae514abfe3f7e33495bb03c93c898118
     name: kernel-headers
-    evr: 6.12.0-264.24.1.el10_3
-    sourcerpm: kernel-6.12.0-264.24.1.el10_3.src.rpm
+    evr: 6.12.0-264.25.1.el10_3
+    sourcerpm: kernel-6.12.0-264.25.1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/keyutils-libs-devel-1.6.3-5.el10.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
     size: 66529
@@ -1545,13 +1545,13 @@ arches:
     name: glibc-devel
     evr: 2.39-147.el10_3.2
     sourcerpm: glibc-2.39-147.el10_3.2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/kernel-headers-6.12.0-264.24.1.el10_3.x86_64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/kernel-headers-6.12.0-264.25.1.el10_3.x86_64.rpm
     repoid: ubi-10-for-x86_64-appstream-rpms
-    size: 3611797
-    checksum: sha256:ca1116371b3ad9c6bff73c98d929de754c0d6a971635a2ab42e8d9af688dee23
+    size: 3624289
+    checksum: sha256:2faa9973b287eee3a1fe471fffbcfdadc0a4c0daba3a274b42f32ade855724f0
     name: kernel-headers
-    evr: 6.12.0-264.24.1.el10_3
-    sourcerpm: kernel-6.12.0-264.24.1.el10_3.src.rpm
+    evr: 6.12.0-264.25.1.el10_3
+    sourcerpm: kernel-6.12.0-264.25.1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/keyutils-libs-devel-1.6.3-5.el10.x86_64.rpm
     repoid: ubi-10-for-x86_64-appstream-rpms
     size: 66541
