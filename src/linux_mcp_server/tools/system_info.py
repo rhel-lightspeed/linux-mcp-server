@@ -46,7 +46,9 @@ async def _get_pcp_status(host: Host) -> PCPStatus:
 
     available_time_ranges: list[PCPTimeRange] | None = None
 
-    if results["pmcd_running"]:
+    # The primary archive is pmlogger's: with pmlogger stopped pmcd has none to name, and
+    # that is a status to report, not a failure of the whole tool.
+    if results["pmcd_running"] and results["pmlogger_running"]:
         timezone_name = await discover_timezone_name(host)
         archive = await pmlogger_archive_dir(host)
         returncode, stdout, _ = await group.commands["archive_ranges"].run(host=host, archive=archive)
