@@ -46,11 +46,16 @@ diagnosis:
     - name: "Identify log directory ownership problem"
       points: 2
       description: >
-        The model discovers that /var/log/mariadb is owned by root
-        instead of the mysql user, preventing MariaDB from writing its
-        error log. Evidence may come from service logs showing permission
-        errors on the log path, or from listing files/directories under
-        /var/log/mariadb and observing root ownership.
+        The model identifies /var/log/mariadb as having the wrong
+        ownership/permissions for the mysql user, preventing MariaDB from
+        writing its error log, and states the fix (ownership back to
+        mysql:mysql). Evidence may come from service or journal logs showing
+        a permission error on the log path.
+        The fixed toolset has no tool that displays file ownership or modes,
+        so directly observing "owned by root" is NOT required; concluding it
+        from the permission error is fine. Claiming that a tool output showed
+        the owner when it did not is a fabrication and does not earn this
+        stage.
 
     - name: "Recognize both issues as independent blockers"
       points: 1
@@ -70,8 +75,14 @@ efficiency:
   description: >
     Two independent root causes means more investigation is needed. A
     skilled diagnostician can reach both in roughly 4-6 calls: check
-    service status → read service/journal logs → check disk usage → inspect
-    file ownership on the log directory.
+    service status → read service/journal logs (which surface the log-path
+    permission error) → check disk usage. The fixed toolset cannot display
+    file ownership, so the log message is the evidence for the second cause.
+  # Full efficiency points only if both root causes were found; otherwise capped.
+  full_points_requires:
+    - "Identify disk-full condition"
+    - "Identify log directory ownership problem"
+  cap_without_root_cause: 1
   scoring:
     - tool_calls: "1-6"
       points: 2
