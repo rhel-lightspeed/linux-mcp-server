@@ -1,5 +1,5 @@
 # slushy-build-source: gssapi==1.12.0
-# slushy-build-source: idna==3.20
+# slushy-build-source: idna==3.21
 # slushy-build-source: installer==1.1.0
 # slushy-build-source: markdown-it-py==4.3.0
 # slushy-build-source: more-itertools==11.2.1
