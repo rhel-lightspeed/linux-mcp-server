@@ -4,12 +4,26 @@
 # Prompt Example: The chronyd service on <ip> is crashing or failing to stay active.
 # Job for chronyd.service failed because of an out-of-memory (OOM) siutation.
 # Provide diagnosis and a fix for this.
+#
+# The playbook runs in three phases:
+#   1. Break the system.
+#   2. Clear the logs (tasks/clear_logs.yaml), so the setup steps can't hand the agent the answer.
+#   3. Present the problem: restart chronyd so the only evidence left in the logs (the OOM
+#      kill and the failed start) is what a real user hitting this would have produced.
 ---
 - name: "Scenario 3: OOM Kill via Systemd"
   hosts: all
   become: yes
+  vars:
+    # Keep Ansible from logging each task and its arguments to the target's journal,
+    # which would otherwise hand the agent the answer.
+    # Phase 2 wipes what was logged before it; this covers the tasks that run after.
+    ansible_no_target_syslog: true
 
   tasks:
+    # ---------------------------------------------------------------------------
+    # Phase 1: break the system
+    # ---------------------------------------------------------------------------
     - name: Ensure chronyd is installed
       ansible.builtin.dnf:
         name: chrony
@@ -21,24 +35,36 @@
         state: started
         enabled: yes
 
+    # This applies to the running service immediately, so chronyd may already be
+    # OOM-killed here. Those log entries are cleared in phase 2 and reproduced in phase 3.
     - name: Apply 1MB memory limit
-      command: systemctl set-property chronyd.service MemoryMax=1M
+      ansible.builtin.command: systemctl set-property chronyd.service MemoryMax=1M
 
+    # ---------------------------------------------------------------------------
+    # Phase 2: clear the logs written while breaking the system
+    # ---------------------------------------------------------------------------
+    - name: Clear the logs
+      ansible.builtin.import_tasks: tasks/clear_logs.yaml
+
+    # ---------------------------------------------------------------------------
+    # Phase 3: present the problem
+    # ---------------------------------------------------------------------------
     - name: Restart service (expected to FAIL due to OOM limit)
-      systemd:
+      ansible.builtin.systemd:
         name: chronyd
         state: restarted
       failed_when: false
 
     - name: Wait for potential failure
-      pause:
+      ansible.builtin.pause:
         seconds: 5
 
     - name: Verify the break
-      command: systemctl status chronyd
+      ansible.builtin.command: systemctl status chronyd
       register: status
+      changed_when: false
       failed_when: false
 
     - name: Show result
-      debug:
+      ansible.builtin.debug:
         msg: "{{ status.stdout_lines }}"

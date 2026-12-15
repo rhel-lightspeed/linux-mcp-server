@@ -4,14 +4,30 @@
 # Prompt Example: A user named “testuser” cannot log in via SSH using public key authentication and
 # receives “Permission denied” when connecting to testuser@<ip>. Diagnose the root cause
 # and fix the system so secure SSH login works again.
+#
+# The playbook runs in three phases:
+#   1. Break the system.
+#   2. Clear the logs (tasks/clear_logs.yaml), so the setup steps can't hand the agent the answer.
+#   3. Present the problem: reproduce the failing login, so the only evidence left in the
+#      logs is what a real user hitting this would have produced.
 ---
 - name: "Scenario 2 - Break SSH Permissions"
   hosts: all
   become: yes
   vars:
     test_user: testuser
+    # Account linux-mcp-server connects as. Defaults to the user who ran the playbook
+    # (the one sudo was invoked from); override with -e mcp_user=<name>.
+    mcp_user: "{{ ansible_env.SUDO_USER | default(ansible_user) }}"
+    # Keep Ansible from logging each task and its arguments to the target's journal,
+    # which would otherwise hand the agent the answer ("Invoked with mode=0777 ...").
+    # Phase 2 wipes what was logged before it; this covers the tasks that run after.
+    ansible_no_target_syslog: true
 
   tasks:
+    # ---------------------------------------------------------------------------
+    # Phase 1: break the system
+    # ---------------------------------------------------------------------------
     - name: Ensure testuser exists
       ansible.builtin.user:
         name: "{{ test_user }}"
@@ -22,14 +38,89 @@
       ansible.builtin.file:
         path: "/home/{{ test_user }}/.ssh"
         state: directory
+        owner: "{{ test_user }}"
+        group: "{{ test_user }}"
 
-    - name: Create dummy authorized_keys file
+    - name: Create a temporary directory for the client key
+      ansible.builtin.tempfile:
+        state: directory
+      register: client_key_dir
+
+    - name: Generate a client key pair for the login attempt
+      ansible.builtin.command:
+        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -C, "{{ test_user }}@scenario", -f, "{{ client_key_dir.path }}/id_ed25519"]
+        creates: "{{ client_key_dir.path }}/id_ed25519"
+
+    - name: Read the client public key
+      ansible.builtin.slurp:
+        src: "{{ client_key_dir.path }}/id_ed25519.pub"
+      register: client_pubkey
+
+    - name: Authorize the client key for testuser
       ansible.builtin.copy:
         dest: "/home/{{ test_user }}/.ssh/authorized_keys"
-        content: "ssh-rsa AAAAB3Nza... dummy_key"
+        content: "{{ client_pubkey.content | b64decode }}"
         owner: "{{ test_user }}"
+        group: "{{ test_user }}"
+        mode: '0600'
 
     - name: Apply illegal permissions to .ssh directory
       ansible.builtin.file:
         path: "/home/{{ test_user }}/.ssh"
         mode: '0777'
+
+    # /home/testuser is 0700, so the read-only MCP tools (which run as mcp_user, not root)
+    # cannot look inside it. A named ACL entry grants read+traverse to that one account
+    # without opening the directory to everyone. The ACL mask stays r-x, so the home dir
+    # is not group-writable and sshd's StrictModes check on it still passes; login keeps
+    # failing only because of the 0777 .ssh directory.
+    - name: Install setfacl (minimal images don't ship it)
+      ansible.builtin.dnf:
+        name: acl
+        state: present
+      when: mcp_user != 'root'
+
+    - name: Let the MCP user read testuser's home directory
+      ansible.builtin.command:
+        argv: [setfacl, -m, "u:{{ mcp_user }}:r-x", "/home/{{ test_user }}"]
+      when: mcp_user != 'root'
+
+    # ---------------------------------------------------------------------------
+    # Phase 2: clear the logs written while breaking the system
+    # ---------------------------------------------------------------------------
+    - name: Clear the logs
+      ansible.builtin.import_tasks: tasks/clear_logs.yaml
+
+    # ---------------------------------------------------------------------------
+    # Phase 3: present the problem
+    # ---------------------------------------------------------------------------
+    # Reproduce the user's symptom so sshd logs the StrictModes refusal
+    # ("Authentication refused: bad ownership or modes for directory ...") to the journal.
+    - name: Attempt public key login as testuser (expected to FAIL)
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -i
+          - "{{ client_key_dir.path }}/id_ed25519"
+          - -o
+          - BatchMode=yes
+          - -o
+          - IdentitiesOnly=yes
+          - -o
+          - PasswordAuthentication=no
+          - -o
+          - StrictHostKeyChecking=no
+          - -o
+          - UserKnownHostsFile=/dev/null
+          - -o
+          - ConnectTimeout=10
+          - "{{ test_user }}@localhost"
+          - "true"
+      register: login_attempt
+      changed_when: false
+      failed_when: login_attempt.rc == 0
+
+    - name: Remove the temporary client key
+      ansible.builtin.file:
+        path: "{{ client_key_dir.path }}"
+        state: absent

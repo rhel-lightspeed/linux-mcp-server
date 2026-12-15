@@ -1,0 +1,28 @@
+# Phase 2 of every scenario: wipe the logs written while the system was being broken,
+# so the setup steps can't hand the agent the answer. Run this after breaking the system
+# and before reproducing the failure, so the failure's own log entries survive.
+#
+# Variables:
+#   extra_log_files  Additional files to truncate (e.g. a service's own log). Default: [].
+---
+# Start a fresh journal file and archive the old one, then delete the archives.
+# The pause makes sure every archived entry is older than the vacuum cutoff.
+- name: Rotate the journal
+  ansible.builtin.command:
+    argv: [journalctl, --flush, --rotate]
+
+- name: Wait so the rotated entries fall behind the vacuum cutoff
+  ansible.builtin.wait_for:
+    timeout: 2
+
+- name: Delete the archived journal files
+  ansible.builtin.command:
+    argv: [journalctl, --vacuum-time=1s]
+
+# rsyslog keeps its own copies of journal entries (useradd, sudo, ...) and auditd records
+# setup activity (SELinux mode changes, account changes, ...). Both daemons append, so
+# truncating in place is safe. -c skips files that don't exist on this host.
+- name: Truncate the syslog, audit, and scenario-specific log files
+  ansible.builtin.command:
+    argv: "{{ ['truncate', '-c', '-s', '0', '/var/log/messages', '/var/log/secure', '/var/log/audit/audit.log']
+              + (extra_log_files | default([])) }}"

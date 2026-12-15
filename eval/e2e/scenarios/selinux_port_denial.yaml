@@ -3,13 +3,27 @@
 #
 #Prompt Example : My remote host <ip> httpd service failed to start with a control process error.
 #Provide the diagnosis and fix for it.
+#
+# The playbook runs in three phases:
+#   1. Break the system.
+#   2. Clear the logs (tasks/clear_logs.yaml), so the setup steps can't hand the agent the answer.
+#   3. Present the problem: restart httpd so the only evidence left in the logs (the AVC
+#      denial and the failed start) is what a real user hitting this would have produced.
 
 ---
 - name: "Scenario 1: SELinux Port Denial"
   hosts: all
   become: yes
-  tasks:
+  vars:
+    # Keep Ansible from logging each task and its arguments to the target's journal,
+    # which would otherwise hand the agent the answer.
+    # Phase 2 wipes what was logged before it; this covers the tasks that run after.
+    ansible_no_target_syslog: true
 
+  tasks:
+    # ---------------------------------------------------------------------------
+    # Phase 1: break the system
+    # ---------------------------------------------------------------------------
     - name: Install Apache
       ansible.builtin.dnf:
         name: httpd
@@ -27,11 +41,19 @@
       ansible.builtin.command: setenforce 1
       changed_when: false
 
+    # ---------------------------------------------------------------------------
+    # Phase 2: clear the logs written while breaking the system
+    # ---------------------------------------------------------------------------
+    - name: Clear the logs
+      ansible.builtin.import_tasks: tasks/clear_logs.yaml
+      vars:
+        extra_log_files: [/var/log/httpd/error_log]
+
+    # ---------------------------------------------------------------------------
+    # Phase 3: present the problem
+    # ---------------------------------------------------------------------------
     - name: Restart Apache (expected to FAIL due to SELinux denial)
       ansible.builtin.systemd:
         name: httpd
         state: restarted
       failed_when: false
-
-
-
