@@ -81,8 +81,9 @@ eval/e2e/run_scenario.sh <selinux|ssh|oom|db> <vm-address>
 ```
 
 This sends the scenario's prompt to goose in a uniquely named session. When the run finishes,
-it offers to export the chat to `runs/<scenario name>_<address>_<timestamp>.json`. Set
-`RUNS_DIR` to save it somewhere else.
+it offers to export the chat to `runs/<scenario name>_<address>_<model>_<timestamp>.json`,
+where `<model>` is the model recorded in the session (needs `jq`; otherwise `unknown-model`).
+Set `RUNS_DIR` to save it somewhere else.
 
 ### 3. Score the session
 

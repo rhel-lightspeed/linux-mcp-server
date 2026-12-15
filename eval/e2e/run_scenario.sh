@@ -11,8 +11,12 @@
 # Environment:
 #   RUNS_DIR   Where to save session exports (default: eval/e2e/runs).
 #
-# Output: <RUNS_DIR>/<scenario name>_<ip>_<timestamp>.json, if you choose to export.
+# Output: <RUNS_DIR>/<scenario name>_<ip>_<model>_<timestamp>.json, if you choose to export.
 # The scenario name in the file name lets eval/e2e/run_e2e_eval.sh infer the scenario.
+# <model> is read from the exported session (the model that actually answered; several
+# are joined with '+'), with characters other than letters, digits, '.', '_', '+' and '-'
+# replaced by '-' (e.g. "rits/org/Model-2" -> "rits-org-Model-2"). Needs jq; without it,
+# or if the session records no model, <model> is "unknown-model".
 
 # Adapted from the linux-mcp-diagnostics project by Keerthana Panyam and contributors:
 # https://github.com/panyamkeerthana/linux-mcp-diagnostics/blob/main/run_scenario.sh
@@ -81,10 +85,20 @@ echo ""
 
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     mkdir -p "$runs_dir"
-    export_file="$runs_dir/${session_name}.json"
+    tmp_export="$(mktemp "$runs_dir/.${session_name}.XXXXXX")"
+    trap 'rm -f "$tmp_export"' EXIT
 
-    echo "Exporting chat session to $export_file"
-    goose session export --name "$session_name" --format json --output "$export_file"
+    echo "Exporting chat session"
+    goose session export --name "$session_name" --format json --output "$tmp_export"
+
+    # The model(s) that answered, as recorded by goose; joined with '+' if it changed mid-session.
+    model="$(jq -r '[.conversation[].metadata.inference.requestedModel? // empty] | unique | join("+")' \
+        "$tmp_export" 2>/dev/null || true)"
+    model="$(printf '%s' "${model:-unknown-model}" | tr -c 'A-Za-z0-9._+-' '-')"
+
+    export_file="$runs_dir/${scenario_name}_${vm_ip//./-}_${model}_${timestamp}.json"
+    mv "$tmp_export" "$export_file"
+    trap - EXIT
 
     echo "Export saved to: $export_file"
     echo "Evaluate it with: $script_dir/run_e2e_eval.sh $export_file"
