@@ -154,7 +154,7 @@ spec:
         value: init
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-init:0.4.4@sha256:9abd14a09b1dc5e08a7e7377837b34d8b7562a8ce11900bdd057ab052f0f0707
+        value: quay.io/konflux-ci/tekton-catalog/task-init:0.4.4@sha256:2f9031d2eba9fb3d7029bb5f30d0e2c0d3f5073dd17ac6a852b0494440ed9b5a
 
       - name: kind
         value: task
@@ -191,7 +191,7 @@ spec:
         value: git-clone-oci-ta
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-git-clone-oci-ta:0.2.7@sha256:4b36f4454b7cdae3b3cac9da873a2b295f0b578eab4d9c67ac2bdf83c9f21e9c
+        value: quay.io/konflux-ci/tekton-catalog/task-git-clone-oci-ta:0.2.7@sha256:394caefeed9b77976e9faac2dccdd77c999e9d9c27cb4689ed88528e4c3262f8
 
       - name: kind
         value: task
@@ -227,7 +227,7 @@ spec:
         value: prefetch-dependencies-oci-ta
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-prefetch-dependencies-oci-ta:0.12.2@sha256:4f52b7317d89934a14d37d49fd8f21d7670f120b122048335b0aab1fd99257f6
+        value: quay.io/konflux-ci/tekton-catalog/task-prefetch-dependencies-oci-ta:0.12.2@sha256:0972196331061c0ab5f70c1fb50ea3eb82640a59c8d454f01b2cad165cdc1047
 
       - name: kind
         value: task
@@ -329,7 +329,7 @@ spec:
         value: buildah-remote-oci-ta
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-buildah-remote-oci-ta:0.16.3@sha256:d761c904e66bf834be3bd4ec7c4b3aa3ac56d321b63cab79bc2b9b1cc57d6ddd
+        value: quay.io/konflux-ci/tekton-catalog/task-buildah-remote-oci-ta:0.17.0@sha256:d45dfc83709a9db745f5a5d26b8e7ad699620de4aec9808a3e3d73fff3a690ac
 
       - name: kind
         value: task
@@ -361,7 +361,7 @@ spec:
         value: build-image-index
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-build-image-index:0.4.1@sha256:467656288ee333fe7ebbcc89bc533c93efaa335cb0d3d400f47cb2423cbfdfa8
+        value: quay.io/konflux-ci/tekton-catalog/task-build-image-index:0.4.1@sha256:8b75e0e3825a42ad7d49df5b4644394007a1a917617bd3aaae1e37aa08f2e038
 
       - name: kind
         value: task
@@ -389,7 +389,7 @@ spec:
         value: source-build-oci-ta
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-source-build-oci-ta:0.4.1@sha256:7f7c5c51142ca74ac5f96a68e2978a1c3da44ab0d0cc87647049f1218d1540c7
+        value: quay.io/konflux-ci/tekton-catalog/task-source-build-oci-ta:0.4.1@sha256:f284fa9bb3ffb170c7ce1e6ba579eea542bf37e2d4e4404834ec0700ef1ebbeb
 
       - name: kind
         value: task
@@ -452,7 +452,7 @@ spec:
         value: roxctl-scan
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-roxctl-scan:0.2.1@sha256:6b900b7e61ee6b0ec95a172a839ec43c4937c00d02dc3e7799257ede7808df4b
+        value: quay.io/konflux-ci/tekton-catalog/task-roxctl-scan:0.2.1@sha256:aaf010390d92be26af0e588f020cef4d9d20731594fb8d09f29f20b8884d2f5a
 
       - name: kind
         value: task
@@ -554,7 +554,7 @@ spec:
         value: clamav-scan
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-clamav-scan:0.3.7@sha256:ef5b90fb7bda648c9cf1dc351cf2b74998f4a62ef8dfc666001a5f5975b8d2a2
+        value: quay.io/konflux-ci/tekton-catalog/task-clamav-scan:0.3.7@sha256:005ceb6b20631ae07972e2443a372e194943ed7f4746edd3e549fdb3326b85a8
 
       - name: kind
         value: task
@@ -653,7 +653,7 @@ spec:
         value: apply-tags
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-apply-tags:0.4.0@sha256:fa7efc0ef145ed572c0dc8e844d4ea8ff44ea0b368917abd9f712a525e5a0994
+        value: quay.io/konflux-ci/tekton-catalog/task-apply-tags:0.4.0@sha256:189dc3fde4721eccc6c83e23781b73733ca60304f4df0d84c8f6996a70f5bbc6
 
       - name: kind
         value: task
@@ -685,7 +685,7 @@ spec:
         value: push-dockerfile-oci-ta
 
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-push-dockerfile-oci-ta:0.3.2@sha256:0ea39e0a30c9599d8e59df26d4e5b857dd1c8a5e2d080094ba401c024c1285df
+        value: quay.io/konflux-ci/tekton-catalog/task-push-dockerfile-oci-ta:0.3.2@sha256:7bd66137d1c81baf161b648a51521010c6469c5becb54475aba4ce0d69af160e
 
       - name: kind
         value: task
@@ -727,7 +727,7 @@ spec:
       - name: name
         value: sast-crypto-scan-oci-ta
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan-oci-ta:0.4.0@sha256:bf2541b2abc708641f26f93ad07bcbd8020ccb4dbc53e3b11ac53f372e955a5b
+        value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan-oci-ta:0.4.0@sha256:7eacd6d980d5bf1a3ecc9a70a54dcdb0524e7fec99f87098b693fa4bc00c7509
     params:
     - name: image-digest
       value: $(tasks.build-image-index.results.IMAGE_DIGEST)
