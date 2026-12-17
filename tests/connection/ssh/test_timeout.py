@@ -5,8 +5,6 @@ from unittest.mock import Mock
 import asyncssh
 import pytest
 
-from asyncssh import SSHClientConnection
-
 from linux_mcp_server.connection.ssh import _execute_local
 
 
@@ -30,21 +28,6 @@ def _make_timeout_mock():
     return AsyncMock(side_effect=timeout_error)
 
 
-@pytest.fixture
-def mock_ssh_connection(mocker):
-    """Provide a mock SSH connection with asyncssh.connect patched."""
-    mock_conn = Mock(spec=SSHClientConnection)
-    mock_conn.get_extra_info.return_value = "testuser"
-    mock_conn.is_closed.return_value = False
-
-    mock_connect = AsyncMock(spec=asyncssh.connect)
-    mock_connect.return_value = mock_conn
-
-    mocker.patch("asyncssh.connect", mock_connect)
-
-    return mock_conn
-
-
 @pytest.mark.parametrize(
     ("global_timeout", "per_cmd_timeout", "expected_timeout", "mock_run_factory", "expectation"),
     [
@@ -65,7 +48,7 @@ def mock_ssh_connection(mocker):
 async def test_timeout_behavior(
     mocker,
     ssh_manager,
-    mock_ssh_connection,
+    mock_connection,
     global_timeout,
     per_cmd_timeout,
     expected_timeout,
@@ -75,7 +58,7 @@ async def test_timeout_behavior(
     """Test timeout parameter passing and error handling."""
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.command_timeout", global_timeout)
     mocker.patch("linux_mcp_server.connection.ssh.get_remote_bin_path", return_value=("/usr/bin/cmd"))
-    mock_ssh_connection.run = mock_run_factory()
+    mock_connection.run = mock_run_factory()
 
     with expectation:
         # Only pass timeout if explicitly set (None means use default)
@@ -84,16 +67,16 @@ async def test_timeout_behavior(
             kwargs["timeout"] = per_cmd_timeout
 
         returncode, stdout, _ = await ssh_manager.execute_remote(["cmd"], "host", **kwargs)
-        call_kwargs = mock_ssh_connection.run.call_args.kwargs
+        call_kwargs = mock_connection.run.call_args.kwargs
 
         assert returncode == 0
         assert stdout == "ok"
         assert call_kwargs["timeout"] == expected_timeout
 
 
-async def test_timeout_error_contains_context(mocker, ssh_manager, mock_ssh_connection):
+async def test_timeout_error_contains_context(mocker, ssh_manager, mock_connection):
     """Test that timeout error message includes host and user, without command contents."""
-    mock_ssh_connection.run = _make_timeout_mock()
+    mock_connection.run = _make_timeout_mock()
     mocker.patch("linux_mcp_server.connection.ssh.get_remote_bin_path", return_value=("/usr/bin/mycommand"))
 
     with pytest.raises(ConnectionError) as exc_info:

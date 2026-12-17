@@ -21,6 +21,7 @@ os.environ.setdefault("LINUX_MCP_GATEKEEPER__PROVIDER", "gemini")
 # behave differently depending on where the suite runs.
 os.environ["LINUX_MCP_HOST_MODE"] = "any"
 
+import asyncssh
 import pytest
 
 from fastmcp.client import Client
@@ -43,6 +44,34 @@ def ssh_manager(mocker) -> SSHConnectionManager:
     manager = SSHConnectionManager()
     mocker.patch("linux_mcp_server.connection.ssh._connection_manager", manager)
     return manager
+
+
+@pytest.fixture
+def make_connection(mocker):
+    """Factory for mock SSH connections: open, logged in as testuser, with commands succeeding."""
+
+    def make():
+        conn = mocker.Mock(spec=asyncssh.SSHClientConnection)
+        conn.is_closed.return_value = False
+        conn.get_extra_info.return_value = "testuser"
+        conn.run.return_value = asyncssh.SSHCompletedProcess(exit_status=0, stdout="remote output", stderr="")
+        return conn
+
+    return make
+
+
+@pytest.fixture
+def mock_connection(make_connection):
+    """The connection that mock_asyncssh_connect connects to."""
+    return make_connection()
+
+
+@pytest.fixture(autouse=True)
+def mock_asyncssh_connect(mocker, mock_connection):
+    """Patch asyncssh.connect to connect to mock_connection, so that no test ever opens a real SSH connection."""
+    # asyncssh.connect returns an awaitable without being a coroutine function, so autospec would not
+    # make the mock awaitable.
+    return mocker.patch("asyncssh.connect", mocker.AsyncMock(spec=asyncssh.connect, return_value=mock_connection))
 
 
 @pytest.fixture

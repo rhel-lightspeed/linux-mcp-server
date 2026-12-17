@@ -11,24 +11,6 @@ from linux_mcp_server.execution_context import ExecutionContext
 from linux_mcp_server.execution_context import use_execution_context
 
 
-@pytest.fixture
-def mock_connection(mocker):
-    mock_connection = mocker.AsyncMock(asyncssh.SSHClientConnection, name="connection")
-    mock_connection.get_extra_info.return_value = "testuser"
-    mock_connection.run.return_value = mocker.Mock(exit_status=0, stdout="remote output", stderr="")
-    mock_connection.is_closed.return_value = False
-
-    return mock_connection
-
-
-@pytest.fixture
-def mock_asyncssh_connect(mocker, mock_connection):
-    mock_connect = mocker.AsyncMock(name="async_connect", return_value=mock_connection)
-    mocker.patch("asyncssh.connect", mock_connect)
-
-    return mock_connect
-
-
 async def test_connection_manager_singleton():
     """Test that connection manager is a singleton."""
     manager1 = SSHConnectionManager()
