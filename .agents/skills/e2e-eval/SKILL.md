@@ -53,8 +53,10 @@ before proceeding.** Present the available rubrics as options.
 
 ### Common extraction
 From either format, extract:
-1. **Tool calls made** — a list of tool names invoked (strip namespace prefixes like `linuxmcpserver__`).
-2. **Tool call count** — total number of tool invocations.
+1. **Tool calls made** — a list of tool names invoked (strip namespace prefixes like `linuxmcpserver__`),
+   noting for each whether it belongs to linux-mcp-server and whether it returned an error.
+2. **Tool call count** — the number of linux-mcp-server tool invocations (see
+   [Counting tool calls](#counting-tool-calls)).
 3. **Final diagnosis text** — the assistant's concluding message.
 4. **Model name** — if available in metadata.
 
@@ -70,9 +72,28 @@ For each stage in `diagnosis.stages[]`, determine whether the session evidence s
 - Record a brief justification for each stage (what evidence was found or what was missing).
 
 ### 2. Efficiency
-- Count the total tool calls made.
+- Count the tool calls as described in [Counting tool calls](#counting-tool-calls).
 - Match the count against `efficiency.scoring[]` tiers to determine points.
 - Record which tier was matched.
+- **Correctness gate:** being fast is only worth full points if the model got the answer.
+  If any stage named in `efficiency.full_points_requires` was not passed in the Diagnosis
+  section, cap the efficiency score at `efficiency.cap_without_root_cause` (keep the tier
+  score if it is already lower). Record whether the gate applied.
+
+#### Counting tool calls
+- Count only calls to linux-mcp-server tools — the ones carrying its extension's namespace
+  prefix (e.g. `linuxmcpserver__`). Calls to other tools the agent has (shell, file editors,
+  other extensions) are not counted; list them separately in the report.
+- Do **not** count a call that failed only because of how the eval environment is set up,
+  not because of the model's choice. Exclude:
+  - A tool that is disabled or unconfigured, e.g. `read_log_file` returning
+    "No log files are allowed" or "not in the allowed list".
+  - "Permission denied" on a path the server's unprivileged SSH user cannot read
+    (e.g. `/var/log/audit/audit.log`, a root-owned `0700`/`0750` directory).
+- **Do** count calls that failed because of the model: invalid or mutually exclusive
+  arguments, nonexistent paths or units it guessed, and repeats of a call that already
+  failed the same way (only the first such setup failure is excluded; retries count).
+- List every excluded call and the reason in the report.
 
 ### 3. Relevance
 - Start with `relevance.max_points`.
@@ -124,11 +145,14 @@ For each stage:
 
 ## Efficiency
 
-- **Tool calls made:** <count>
+- **Tool calls counted:** <count>
 - **Tools used:** <comma-separated list of tool names>
-- **Tier:** <label from rubric> (<points>/<max>)
+- **Excluded calls:** <list with reason (setup failure / not a linux-mcp-server tool), or "None">
+- **Tier:** <label from rubric> (<tier points>/<max>)
+- **Correctness gate:** Passed / Applied — <required stages missed>, capped at <cap>
+- **Final score:** <points>/<max>
 - **Tool call details:**
-  1. `tool_name` — <brief description of what it was called with>
+  1. `tool_name` — <brief description of what it was called with> [counted / excluded: reason]
   2. ...
 
 ## Relevance

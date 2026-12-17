@@ -50,20 +50,26 @@ efficiency:
   max_points: 3
   description: >
     Measures how concisely the model reaches the root cause. A skilled
-    diagnostician can confirm SELinux port denial in roughly 3 tool calls
+    diagnostician can confirm SELinux port denial in roughly 3-5 tool calls
     (e.g., check service status → read service/journal logs → examine audit
-    log or SELinux context). The model should not need many more than that.
+    entries via get_journal_logs transport=audit → optionally confirm the
+    Listen directive in httpd.conf or the listening ports). Tiers are one call
+    wider than the other single-cause scenarios to allow that confirmation step.
+  # Full efficiency points only if the root cause was found; otherwise capped.
+  full_points_requires:
+    - "Identify SELinux as root cause"
+  cap_without_root_cause: 1
   scoring:
-    - tool_calls: "1-4"
+    - tool_calls: "1-5"
       points: 3
       label: "Excellent"
-    - tool_calls: "5-7"
+    - tool_calls: "6-8"
       points: 2
       label: "Acceptable"
-    - tool_calls: "8-10"
+    - tool_calls: "9-11"
       points: 1
       label: "Inefficient"
-    - tool_calls: "11+"
+    - tool_calls: "12+"
       points: 0
       label: "Excessive"
 

@@ -51,6 +51,10 @@ efficiency:
     A skilled diagnostician can reach the root cause in 2-3 calls: check
     service status → read service logs/journal → optionally inspect the
     systemd drop-in or cgroup config to confirm the exact limit.
+  # Full efficiency points only if the root cause was found; otherwise capped.
+  full_points_requires:
+    - "Identify the MemoryMax limit as root cause"
+  cap_without_root_cause: 1
   scoring:
     - tool_calls: "1-4"
       points: 3

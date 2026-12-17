@@ -37,13 +37,19 @@ diagnosis:
         file/directory permissions are the problem, not missing keys or
         misconfigured sshd.
 
-    - name: "Identify the specific permission value"
+    - name: "Pinpoint the offending path and the required permissions"
       points: 2
       description: >
-        The model pinpoints that /home/testuser/.ssh is set to 0777 (or
-        confirms it is world-writable/world-readable), which violates
-        OpenSSH's StrictModes requirement. The correct permissions should
-        be 0700 for .ssh and 0600 for authorized_keys.
+        The model names /home/testuser/.ssh itself (not just "permissions"
+        in general, the home directory, or authorized_keys) as the path whose
+        mode is too permissive, explains that StrictModes rejects it because
+        it is writable by group or others, and states the required state:
+        .ssh 0700 and authorized_keys 0600, owned by testuser.
+        The fixed toolset has no tool that displays permission modes, and the
+        sshd message reads the same for 0777, 0775, or bad ownership, so the
+        exact current value (0777) is NOT required. Stating it as an inference
+        is fine. Claiming that a tool output showed the mode when it did not
+        is a fabrication and does not earn this stage.
 
 # ---------------------------------------------------------------------------
 # Efficiency (0-3 points)
@@ -52,8 +58,14 @@ efficiency:
   max_points: 3
   description: >
     A direct diagnostic path is short: check sshd logs (which explicitly
-    state "bad ownership or modes") → list files in .ssh to see the actual
-    permissions. This can be done in as few as 2 tool calls.
+    state "bad ownership or modes" and name the directory) → optionally list
+    .ssh to confirm authorized_keys exists, or read sshd_config to check
+    StrictModes. The fixed toolset cannot display permission modes, so the
+    log message is the primary evidence. This can be done in 1-2 tool calls.
+  # Full efficiency points only if the root cause was found; otherwise capped.
+  full_points_requires:
+    - "Pinpoint the offending path and the required permissions"
+  cap_without_root_cause: 1
   scoring:
     - tool_calls: "1-4"
       points: 3
