@@ -1,7 +1,7 @@
 # slushy-build-source: aiofile==3.12.3
 # slushy-build-source: annotated-types==0.8.0
 # slushy-build-source: anyio==4.15.1
-# slushy-build-source: asyncssh==2.24.1
+# slushy-build-source: asyncssh==2.24.2
 # slushy-build-source: attrs==26.1.0
 # slushy-build-source: authlib==1.9.1
 # slushy-build-source: bcrypt==5.0.0
