@@ -3,11 +3,30 @@
 #
 # Prompt Example: The MariaDB service on <ip> failed to start after a system reboot. I suspect it might be a disk issue,
 # but even after checking that, it still won't start. Can you do a full diagnosis and fix all the blockers?
+#
+# The playbook runs in three phases:
+#   1. Break the system.
+#   2. Clear the logs (tasks/clear_logs.yaml), so the setup steps can't hand the agent the answer.
+#   3. Present the problem: start MariaDB so the only evidence left in the logs is what a
+#      real user hitting this would have produced.
+#
+# Exception: the disk is filled at the very end of phase 2, not in phase 1. Clearing the
+# logs frees space on the same filesystem, so filling first would leave the disk no longer
+# full. The fill step logs nothing that reveals it (see ansible_no_target_syslog).
 ---
 - name: "Scenario 4: Cascading DB failure (Disk + Permissions)"
   hosts: all
   become: yes
+  vars:
+    # Keep Ansible from logging each task and its arguments to the target's journal,
+    # which would otherwise hand the agent the answer.
+    # Phase 2 wipes what was logged before it; this covers the tasks that run after.
+    ansible_no_target_syslog: true
+
   tasks:
+    # ---------------------------------------------------------------------------
+    # Phase 1: break the system
+    # ---------------------------------------------------------------------------
     - name: Ensure MariaDB is installed
       ansible.builtin.package:
         name: mariadb-server
@@ -29,13 +48,6 @@
         name: mariadb
         state: stopped
 
-    - name: Fill disk until full using fallocate
-      ansible.builtin.shell: |
-        AVAIL=$(df -B1 --output=avail /var/lib/mysql | tail -1)
-        fallocate -l $AVAIL /var/lib/mysql/DISK_HOG || true
-      args:
-        executable: /bin/bash
-
     - name: Break log directory ownership
       ansible.builtin.file:
         path: /var/log/mariadb
@@ -43,6 +55,26 @@
         group: root
         state: directory
 
+    # ---------------------------------------------------------------------------
+    # Phase 2: clear the logs written while breaking the system
+    # ---------------------------------------------------------------------------
+    - name: Clear the logs
+      ansible.builtin.import_tasks: tasks/clear_logs.yaml
+      vars:
+        # Holds the initialization and shutdown from phase 1.
+        extra_log_files: [/var/log/mariadb/mariadb.log]
+
+    # Last breaking step; see the header for why it runs after the logs are cleared.
+    - name: Fill disk until full using fallocate
+      ansible.builtin.shell: |
+        AVAIL=$(df -B1 --output=avail /var/lib/mysql | tail -1)
+        fallocate -l $AVAIL /var/lib/mysql/DISK_HOG || true
+      args:
+        executable: /bin/bash
+
+    # ---------------------------------------------------------------------------
+    # Phase 3: present the problem
+    # ---------------------------------------------------------------------------
     - name: Attempt to start MariaDB
       ansible.builtin.systemd:
         name: mariadb

@@ -25,7 +25,7 @@ What changed here compared with upstream:
 
 | Path | Purpose |
 |---|---|
-| `scenarios/` | Ansible playbooks that inject each failure into a VM |
+| `scenarios/` | Ansible playbooks that inject each failure into a VM. Each one breaks the system, clears the logs (`scenarios/tasks/clear_logs.yaml`), then reproduces the failure, so only the failure's own log entries are left for the agent |
 | `rubrics/fixed-toolset/` | Scoring rubrics for the read-only `fixed` toolset |
 | `run_scenario.sh` | Runs a one-shot goose session against a broken VM and exports the chat |
 | `run_e2e_eval.sh` | Scores an exported session with the `/e2e-eval` skill in a headless Claude Code run |
@@ -55,24 +55,46 @@ The exact prompts are in `run_scenario.sh`. Each playbook's header also has an e
 
 ### 1. Break a VM
 
-**Option A: mcp-vm-scripts (recommended).**
-[mcp-vm-scripts](https://github.com/owtaylor/mcp-vm-scripts) creates a fresh RHEL VM, sets up
-SSH access, and applies a playbook in one step:
+This takes two steps: get a clean RHEL VM, then apply the scenario playbook to it with
+`ansible-playbook`.
+
+**1a. Get a VM.** Any RHEL VM you can reach over SSH with key-based auth works. To create a
+fresh one, [mcp-vm-scripts](https://github.com/owtaylor/mcp-vm-scripts) is the easiest way:
 
 ```bash
-./tools/mcpvm setup --playbook=<path to linux-mcp-server>/eval/e2e/scenarios/selinux_port_denial.yaml --version=<RHEL-VERSION>
+./tools/mcpvm setup --version=<RHEL-VERSION>
 ./tools/mcpvm list               # find the VM's name/address
 ./tools/mcpvm delete <vm-name>   # clean up afterwards
 ```
 
-**Option B: an existing VM.** Apply the playbook directly. The trailing comma makes Ansible
-treat the address as an inline inventory:
+Apply the scenario with `ansible-playbook` (step 1b) rather than with mcpvm's `--playbook`
+option. Running it yourself means you can pass the extra variables (`-e`) that the `ssh`
+scenario needs. It also means Ansible runs the playbook from this directory, so it can find
+the shared tasks it imports from `scenarios/tasks/`.
+
+**1b. Apply the playbook.** The trailing comma makes Ansible treat the address as an inline
+inventory:
 
 ```bash
 ansible-playbook -i <vm-address>, -u <ssh-user> -K eval/e2e/scenarios/selinux_port_denial.yaml
 ```
 
-Some playbooks end by restarting the broken service, and that step is expected to fail.
+For the **`ssh` scenario**, also pass `-e mcp_user=<name>`, where `<name>` is the account
+linux-mcp-server logs in to the VM as (`LINUX_MCP_USER` in its goose extension config):
+
+```bash
+ansible-playbook -i <vm-address>, -u <ssh-user> -K -e mcp_user=<name> eval/e2e/scenarios/ssh_permissions.yaml
+```
+
+`testuser`'s home directory is `0700`, so the playbook grants that one account read access to
+it with an ACL. Without that, the read-only tools can't look inside it. If you leave out
+`mcp_user`, it defaults to `<ssh-user>`, which is only right when Ansible and
+linux-mcp-server log in as the same account. If they log in as root, no ACL is needed and the
+step is skipped. The playbook installs the `acl` package for this, so the VM needs working
+package repositories.
+
+Every playbook breaks the system, clears the logs, then reproduces the failure (for example,
+a failed login or service start). That last step is expected to fail.
 
 ### 2. Run the agent
 
