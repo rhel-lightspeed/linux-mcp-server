@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi10-minimal:10.3-1795196920@sha256:d63890a635f8f19177bce1775f74f587a47f4456844f1392456c4e3673a48753 as base
+FROM registry.access.redhat.com/ubi10-minimal:10.3-1796911023@sha256:029db6a61c7389158b92b24fd06664a8e3915bdf347bfcaf5603da12aad503e0 as base
 
 FROM base as build
 
@@ -46,21 +46,24 @@ ENV HOME=/var/lib/mcp
 # Application configuration
 ENV LINUX_MCP_SEARCH_FOR_SSH_KEY=True
 
-LABEL com.redhat.component=linux-mcp-server
-LABEL cpe="cpe:2.3:a:redhat:linux_mcp_server:-:*:*:*:*:*:*:*"
-LABEL description="MCP Server for inspecting Linux"
-LABEL distribution-scope=private
-LABEL io.k8s.description="MCP Server for inspecting Linux"
-LABEL io.k8s.display-name="Linux MCP Server"
+ARG DESCRIPTION="By using the Model Context Protocol (MCP) server for RHEL, \
+you can enable LLMs to act as system administrators, capable of discovering and \
+troubleshooting complex issues across your infrastructure"
+
+LABEL com.redhat.component=rhel10/mcp-server-for-rhel
+LABEL com.redhat.license_terms="https://www.redhat.com/en/about/red-hat-end-user-license-agreements#rhel"
+LABEL cpe="cpe:/o:redhat:enterprise_linux:10.3"
+LABEL description="${DESCRIPTION}"
+LABEL distribution-scope=restricted
+LABEL io.k8s.description="${DESCRIPTION}"
+LABEL io.k8s.display-name="MCP Server for RHEL"
 LABEL io.openshift.tags="rhel,mcp,linux"
-LABEL konflux.additional-tags=${VERSION}
-LABEL name=linux-mcp-server
-LABEL org.opencontainers.image.created=${SOURCE_DATE_EPOCH}
-LABEL release=${PSEUDO_VERSION}
-LABEL summary="Linux MCP Server"
+LABEL name=rhel10/mcp-server-for-rhel
+LABEL release=1
+LABEL summary="MCP Server for RHEL"
 LABEL url="https://github.com/rhel-lightspeed/linux-mcp-server"
 LABEL vendor="Red Hat, Inc."
-LABEL version=${VERSION}
+LABEL version="${VERSION}"
 
 ADD licenses/ /licenses/
 ADD LICENSE /licenses/Apache-2.0.txt

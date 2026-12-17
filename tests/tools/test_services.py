@@ -99,7 +99,11 @@ class TestRemoteServices:
 
         assert "nginx.service" in result_text
         assert "active" in result_text
-        mock_execute_with_fallback.assert_called()
+        mock_execute_with_fallback.assert_awaited_once_with(
+            ("systemctl", "status", "--no-pager", "--full", "--", "nginx.service"),
+            fallback=None,
+            host="remote.example.com",
+        )
 
     async def test_get_service_logs_remote(self, mock_execute_with_fallback, mcp_client):
         """Test getting service logs on a remote host."""
