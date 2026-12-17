@@ -32,7 +32,17 @@ from pydantic import Field
 
 from linux_mcp_server.config import CONFIG
 from linux_mcp_server.config import Toolset
+from linux_mcp_server.connection.ssh import SSHConnectionManager
 from linux_mcp_server.server import mcp
+
+
+@pytest.fixture(autouse=True)
+def ssh_manager(mocker) -> SSHConnectionManager:
+    """Give each test a fresh SSHConnectionManager, so connections pooled in one test never reach another."""
+    mocker.patch.object(SSHConnectionManager, "_instance", None)
+    manager = SSHConnectionManager()
+    mocker.patch("linux_mcp_server.connection.ssh._connection_manager", manager)
+    return manager
 
 
 @pytest.fixture
