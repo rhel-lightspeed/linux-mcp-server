@@ -193,11 +193,52 @@ class TestWrapScript:
         for prop in ["--property=WorkingDirectory=/tmp", "--property=PrivateTmp=true"]:
             assert prop in inner
 
-        readonly_args = "--property=ReadOnlyPaths=/ --property=RestrictAddressFamilies=AF_UNIX"
+        readonly_args = (
+            "--property=ReadOnlyPaths=/ "
+            "--property=ReadWritePaths=-/sys/fs/selinux "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/enforce "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/load "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/booleans "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/commit_pending_bools "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/checkreqprot "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/avc/cache_threshold "
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/disable "
+            "--property=RestrictAddressFamilies=AF_UNIX"
+        )
         if readonly:
             assert readonly_args in inner
         else:
             assert readonly_args not in inner
+            assert "/sys/fs/selinux" not in inner
+
+    def test_readonly_keeps_selinuxfs_queryable_but_state_nodes_readonly(self) -> None:
+        """ReadOnlyPaths=/ hides SELinux (issue #792): re-expose selinuxfs, keep state nodes ro."""
+        details = ScriptDetails(
+            state="waiting-approval",
+            script_type=SCRIPT_TYPE_BASH,
+            script="getenforce",
+            description="Check SELinux",
+            host="machine1.test",
+            readonly=True,
+        )
+        args = run_script_mod.SYSTEMD_RUN_READONLY_ARGS
+        assert args.index("--property=ReadOnlyPaths=/") < args.index("--property=ReadWritePaths=-/sys/fs/selinux")
+        state_nodes = [
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/enforce",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/load",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/booleans",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/commit_pending_bools",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/checkreqprot",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/avc/cache_threshold",
+            "--property=ReadOnlyPaths=-/sys/fs/selinux/disable",
+        ]
+        rw_index = args.index("--property=ReadWritePaths=-/sys/fs/selinux")
+        for node in state_nodes:
+            assert node in args
+            assert rw_index < args.index(node)
+        assert args[-1] == "--property=RestrictAddressFamilies=AF_UNIX"
+        inner = _wrap_script(details)[2]
+        assert "--property=ReadWritePaths=-/sys/fs/selinux" in inner
 
     def test_systemd_description_is_fixed_and_quoted(self) -> None:
         """A fixed --description keeps systemd-run from deriving one from a multi-line script."""
@@ -412,7 +453,8 @@ class TestRunScriptMCP:
         inner = wrapped_command[2]
         assert "SCRIPT='set -euo pipefail; echo output'" in inner
         assert "--property=WorkingDirectory=/tmp --property=PrivateTmp=true" in inner
-        assert "--property=ReadOnlyPaths=/ --property=RestrictAddressFamilies=AF_UNIX" in inner
+        assert "--property=ReadOnlyPaths=/ --property=ReadWritePaths=-/sys/fs/selinux" in inner
+        assert "--property=RestrictAddressFamilies=AF_UNIX" in inner
 
     async def test_success_string_stdout(
         self,

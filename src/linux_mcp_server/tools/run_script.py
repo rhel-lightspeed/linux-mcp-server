@@ -196,8 +196,23 @@ SYSTEMD_RUN_ARGS = [
     "--property=WorkingDirectory=/tmp",
     "--property=PrivateTmp=true",
 ]
+# ReadOnlyPaths=/ makes /sys/fs/selinux read-only as well. libselinux treats a
+# read-only selinuxfs as "SELinux disabled" (so getenforce, sestatus,
+# selinuxenabled, restorecon -n and others report wrong answers inside the
+# sandbox). ProtectKernelTunables= keeps selinuxfs writable for the same reason.
+# Re-expose selinuxfs read-write, then bind only the state-changing nodes back
+# read-only, and keep the "-" prefix so missing paths are ignored on hosts
+# without selinuxfs or with older kernels. See issue #792.
 SYSTEMD_RUN_READONLY_ARGS = [
     "--property=ReadOnlyPaths=/",
+    "--property=ReadWritePaths=-/sys/fs/selinux",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/enforce",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/load",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/booleans",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/commit_pending_bools",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/checkreqprot",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/avc/cache_threshold",
+    "--property=ReadOnlyPaths=-/sys/fs/selinux/disable",
     "--property=RestrictAddressFamilies=AF_UNIX",
 ]
 SUDO = "/usr/bin/sudo"
