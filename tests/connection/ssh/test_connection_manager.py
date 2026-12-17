@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from contextlib import nullcontext
@@ -44,6 +45,70 @@ async def test_take_pooled_replaces_closed_connection(mock_connection, mock_asyn
     assert pooled.conn is replacement
     assert pooled.active == 1
     assert list(manager._connections.values()) == [pooled]
+
+
+async def test_concurrent_takes_share_one_connection(mock_connection, mock_asyncssh_connect):
+    manager = SSHConnectionManager()
+
+    async def slow_connect(**kwargs):
+        await asyncio.sleep(0.01)
+        return mock_connection
+
+    mock_asyncssh_connect.side_effect = slow_connect
+
+    first, second = await asyncio.gather(manager._take_pooled("host1"), manager._take_pooled("host1"))
+
+    assert first is second
+    assert first.active == 2
+    mock_asyncssh_connect.assert_awaited_once()
+
+
+async def test_cancelled_take_does_not_stop_connecting_for_others(mock_connection, mock_asyncssh_connect):
+    manager = SSHConnectionManager()
+    connected = asyncio.Event()
+
+    async def slow_connect(**kwargs):
+        await connected.wait()
+        return mock_connection
+
+    mock_asyncssh_connect.side_effect = slow_connect
+
+    cancelled = asyncio.create_task(manager._take_pooled("host1"))
+    waiting = asyncio.create_task(manager._take_pooled("host1"))
+    await asyncio.sleep(0)
+    cancelled.cancel()
+    connected.set()
+
+    with pytest.raises(asyncio.CancelledError):
+        await cancelled
+    pooled = await waiting
+
+    assert pooled.conn is mock_connection
+    assert pooled.active == 1
+    mock_asyncssh_connect.assert_awaited_once()
+
+
+async def test_failed_connection_is_retried(mock_connection, mock_asyncssh_connect):
+    """Everyone waiting on a failed connection attempt gets the error; the next caller tries again."""
+    manager = SSHConnectionManager()
+
+    async def failing_connect(**kwargs):
+        await asyncio.sleep(0.01)
+        raise asyncssh.DisconnectError(1, "Connection refused")
+
+    mock_asyncssh_connect.side_effect = failing_connect
+
+    results = await asyncio.gather(manager._take_pooled("host1"), manager._take_pooled("host1"), return_exceptions=True)
+
+    assert [type(result) for result in results] == [ConnectionError, ConnectionError]
+    mock_asyncssh_connect.assert_awaited_once()
+
+    mock_asyncssh_connect.side_effect = None
+    pooled = await manager._take_pooled("host1")
+
+    assert pooled.conn is mock_connection
+    assert pooled.active == 1
+    assert mock_asyncssh_connect.await_count == 2
 
 
 async def test_take_pooled_user_from_config(mocker, mock_asyncssh_connect):

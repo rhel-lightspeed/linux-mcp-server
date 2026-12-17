@@ -79,12 +79,23 @@ def discover_ssh_key() -> str | None:
 
 
 class _PooledConnection:
-    """A pooled SSH connection and how it is being used."""
+    """A pooled SSH connection, possibly still being opened, and how it is being used."""
 
-    def __init__(self, key: str, conn: asyncssh.SSHClientConnection):
+    def __init__(self, key: str, connecting: "asyncio.Task[asyncssh.SSHClientConnection]"):
         self.key = key
-        self.conn = conn
+        self.connecting = connecting
         self.active = 0  # Number of callers currently using the connection
+
+    @property
+    def conn(self) -> asyncssh.SSHClientConnection:
+        """The connection, once it has been opened."""
+        return self.connecting.result()
+
+    def is_closed(self) -> bool:
+        """Whether the connection has closed or failed to open; False while it is still being opened."""
+        if not self.connecting.done():
+            return False
+        return self.connecting.exception() is not None or self.conn.is_closed()
 
 
 class SSHConnectionManager:
@@ -140,26 +151,37 @@ class SSHConnectionManager:
         key = f"{host}:{ssh_key or 'default'}:{username or 'default'}"
 
         pooled = self._connections.get(key)
-        if pooled is not None and pooled.conn.is_closed():
+        if pooled is not None and pooled.is_closed():
             logger.debug(f"SSH_POOL: remove_closed_connection | connection={key}")
             del self._connections[key]
             pooled = None
 
+        # The connection is pooled while it is still being opened, so that concurrent callers
+        # share it rather than each opening their own.
+        reused = pooled is not None
         if pooled is None:
-            pooled = _PooledConnection(key, await self._connect(host, key, ssh_key, username))
+            pooled = _PooledConnection(key, asyncio.create_task(self._connect(host, key, ssh_key, username)))
             self._connections[key] = pooled
             logger.debug(f"SSH_POOL: add_connection | connections={len(self._connections)}")
         else:
             logger.debug(f"SSH_REUSE: {key} | pool_size={len(self._connections)}")
+
+        pooled.active += 1
+        try:
+            # Shielded, so that a caller giving up does not stop the connection opening for others
+            conn = await asyncio.shield(pooled.connecting)
+        except BaseException:
+            self._release_pooled(pooled)
+            raise
+
+        if reused:
             log_ssh_connect(
                 host,
-                username=pooled.conn.get_extra_info("username"),
+                username=conn.get_extra_info("username"),
                 status=Status.success,
                 reused=True,
                 key_path=ssh_key,
             )
-
-        pooled.active += 1
         return pooled
 
     def _release_pooled(self, pooled: _PooledConnection) -> None:
@@ -289,8 +311,9 @@ class SSHConnectionManager:
         for key, pooled in list(self._connections.items()):
             try:
                 logger.debug(f"SSH_CLOSE: {key}")
-                pooled.conn.close()
-                await pooled.conn.wait_closed()
+                conn = await pooled.connecting
+                conn.close()
+                await conn.wait_closed()
             except Exception as e:
                 logger.warning(f"Error closing connection to {key}: {e}")
 
