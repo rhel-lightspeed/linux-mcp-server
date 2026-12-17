@@ -104,7 +104,7 @@ COMMANDS: Mapping[str, CommandGroup] = MappingProxyType(
         ),
         "service_status": CommandGroup(
             commands={
-                "default": CommandSpec(args=("systemctl", "status", "{service_name}", "--no-pager", "--full")),
+                "default": CommandSpec(args=("systemctl", "status", "--no-pager", "--full", "--", "{service_name}")),
             }
         ),
         "service_logs": CommandGroup(
