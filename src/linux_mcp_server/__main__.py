@@ -31,8 +31,7 @@ def cli():
     startup_message = f"Running Linux MCP Server {__version__}. Press Ctrl+C, Enter to stop the server."
     logger.info(startup_message)
     if CONFIG.log_output == LogOutput.files:
-        # Log records don't go to stderr in files mode, but whoever started the
-        # server should still see that it is running.
+        # Always log a startup message regardless of log output mode.
         sys.stderr.write(f"{startup_message}\n")
 
     try:
