@@ -2,6 +2,7 @@ import pytest
 
 from linux_mcp_server.__main__ import cli
 from linux_mcp_server.config import CONFIG
+from linux_mcp_server.config import LogOutput
 
 
 pytestmark = pytest.mark.usefixtures("isolated_logging")
@@ -11,6 +12,15 @@ def test_cli(mocker):
     main = mocker.patch("linux_mcp_server.server.main", autospec=True)
     cli()
     main.assert_called_once_with()
+
+
+@pytest.mark.parametrize("output", [LogOutput.files, LogOutput.stderr])
+def test_cli_reports_startup_on_stderr(mocker, tmp_path, capsys, output):
+    mocker.patch.object(CONFIG, "log_output", output)
+    mocker.patch.object(CONFIG, "log_dir", tmp_path)
+    mocker.patch("linux_mcp_server.server.main", autospec=True)
+    cli()
+    assert capsys.readouterr().err.count("Running Linux MCP Server") == 1
 
 
 def test_cli_keyboard_interrupt(mocker):

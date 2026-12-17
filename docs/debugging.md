@@ -23,7 +23,7 @@ export LINUX_MCP_LOG_LEVEL=DEBUG
 
 ## Log Output Locations
 
-By default (`LINUX_MCP_LOG_OUTPUT=files`), logs are written to two files and also emitted as human-readable text on stderr:
+By default (`LINUX_MCP_LOG_OUTPUT=files`), logs are written to two files:
 
 1. **Human-readable**: `~/.local/share/linux-mcp-server/logs/server.log`
 2. **JSON format**: `~/.local/share/linux-mcp-server/logs/server.json`
@@ -53,7 +53,7 @@ Stream output creates no log directory or files and emits each record once.
 `LINUX_MCP_LOG_DIR` and `LINUX_MCP_LOG_RETENTION_DAYS` apply only to file output.
 `LINUX_MCP_LOG_FORMAT=text` (the default) gives human-readable stream output; `json` emits
 one JSON object per line. The format option has no effect in file mode, which
-always writes both formats and uses text on stderr.
+always writes both formats. File mode writes only the log directory to stderr, at startup.
 
 JSON records have a UTC `timestamp`, `level`, `logger`, and `message`. Custom
 fields are nested under `attributes`, which is omitted when empty. Exceptions

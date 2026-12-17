@@ -168,17 +168,18 @@ def setup_logging() -> None:
             file_handler.setFormatter(formatter)
             file_handler.suffix = "%Y-%m-%d"
             root_logger.addHandler(file_handler)
-
-    # File mode also emits text logs on stderr. Stream modes emit each record
-    # once on the selected stream, with no log directory or rotating files.
-    stream = sys.stdout if CONFIG.log_output == LogOutput.stdout else sys.stderr
-    console_handler = logging.StreamHandler(stream)
-    console_handler.setFormatter(
-        json_formatter
-        if CONFIG.log_output != LogOutput.files and CONFIG.log_format == LogFormat.json
-        else text_formatter
-    )
-    root_logger.addHandler(console_handler)
+        # Only say where the logs are. We used to log every record to stderr as
+        # well, but that stalled the server once a client that never reads
+        # stderr let the pipe fill up, since logging writes block the event loop.
+        sys.stderr.write(f"linux-mcp-server: logging to {log_dir}\n")
+        sys.stderr.flush()
+    else:
+        # Stream modes emit each record once on the selected stream, with no
+        # log directory or rotating files.
+        stream = sys.stdout if CONFIG.log_output == LogOutput.stdout else sys.stderr
+        stream_handler = logging.StreamHandler(stream)
+        stream_handler.setFormatter(json_formatter if CONFIG.log_format == LogFormat.json else text_formatter)
+        root_logger.addHandler(stream_handler)
 
     for handler in root_logger.handlers:
         handler.addFilter(AuditFilter())
