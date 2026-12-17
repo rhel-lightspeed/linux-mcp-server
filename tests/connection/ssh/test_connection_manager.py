@@ -37,6 +37,14 @@ async def test_get_connection_user_from_config(mocker, mock_asyncssh_connect):
     assert mock_asyncssh_connect.call_args.kwargs.get("username") == "bobo"
 
 
+async def test_get_connection_enables_keepalive(mocker, mock_asyncssh_connect):
+    mocker.patch("linux_mcp_server.connection.ssh.CONFIG.ssh_keepalive_interval", 7)
+
+    await SSHConnectionManager().get_connection("host1")
+
+    assert mock_asyncssh_connect.call_args.kwargs["keepalive_interval"] == 7
+
+
 async def test_get_connection_different_hosts(mocker, mock_asyncssh_connect):
     """Test that different hosts get different connections."""
 

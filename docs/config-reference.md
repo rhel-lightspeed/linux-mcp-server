@@ -34,6 +34,7 @@ See [Shared Server](shared.md) for TLS, authentication, and authorization setup.
 | `--key-passphrase`<br>`LINUX_MCP_KEY_PASSPHRASE` | *(empty)* | Passphrase for encrypted SSH key |
 | `--search-for-ssh-key`<br>`LINUX_MCP_SEARCH_FOR_SSH_KEY` | `False` | Auto-discover SSH keys in `~/.ssh` |
 | `--command-timeout`<br>`LINUX_MCP_COMMAND_TIMEOUT` | `30` | Local and remote command timeout in seconds |
+| `--ssh-keepalive-interval`<br>`LINUX_MCP_SSH_KEEPALIVE_INTERVAL` | `15` | Seconds between SSH keepalive probes; a host that misses three in a row is treated as disconnected |
 
 ## SSH Security Settings
 
