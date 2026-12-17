@@ -34,6 +34,10 @@ Get the Linux MCP Server running quickly with your favorite MCP client.
     It is not necessary to run `linux-mcp-server` directly for normal use. The MCP client will handle starting and stopping the server.
 
 !!! note "Optional dependencies"
+    The `bcrypt` optional dependency lets `LINUX_MCP_KEY_PASSPHRASE` unlock passphrase-protected OpenSSH-format keys
+    (the `ssh-keygen` default). Install with `uv tool install linux-mcp-server[bcrypt]`, or use `ssh-agent` instead.
+    See [Encrypted SSH Keys](ssh.md#encrypted-ssh-keys).
+
     The `gssapi` package is needed for SSH authentication to Kerberos-registered systems. Install with `uv tool install linux-mcp-server[gssapi]`.
 
     The `gcp` optional dependency provides Google Cloud authentication for Vertex AI gatekeeper backends.

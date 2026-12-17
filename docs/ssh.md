@@ -61,6 +61,55 @@ With this config, use `host="webserver"` in MCP tool calls instead of the full h
 !!! tip
     If `ssh-agent` is running, keys loaded into the session will be used automatically.
 
+## Encrypted SSH Keys
+
+!!! tip "Which method to use"
+    It depends on how you run the server:
+
+    - **Directly on your machine:** use [`ssh-agent`](#using-ssh-agent). The passphrase stays out of your MCP
+      client's configuration and the server's environment, and the agent works with every key format whether or
+      not the `bcrypt` extra is installed. Use [`LINUX_MCP_KEY_PASSPHRASE`](#using-linux_mcp_key_passphrase) only
+      if you can't use an agent.
+    - **In the container image:** mount the key and set
+      [`LINUX_MCP_KEY_PASSPHRASE`](#using-linux_mcp_key_passphrase), as shown in the
+      [client examples](clients.md). Forwarding the host's `ssh-agent` socket into the container can also work,
+      but depends on the host's container runtime and security policy (such as SELinux) and is not covered here.
+
+### Using ssh-agent
+
+`ssh-agent` works with every key format, and no extra packages are needed. Unlock the key once and make sure `SSH_AUTH_SOCK` is set in the server's environment:
+
+```bash
+eval "$(ssh-agent -s)"     # if an agent is not already running
+ssh-add ~/.ssh/id_ed25519  # prompts for the passphrase once
+ssh-add -l                 # confirm the key is loaded
+```
+
+### Using LINUX_MCP_KEY_PASSPHRASE
+
+Whether `LINUX_MCP_KEY_PASSPHRASE` (or `--key-passphrase`) can unlock a key depends on the key's format and on how the server was installed. Check the first line of the private key file:
+
+```bash
+head -1 ~/.ssh/id_ed25519
+```
+
+| First line | Format |
+|------------|--------|
+| `-----BEGIN OPENSSH PRIVATE KEY-----` | OpenSSH (the `ssh-keygen` default) |
+| `-----BEGIN RSA PRIVATE KEY-----`, `-----BEGIN EC PRIVATE KEY-----`, `-----BEGIN ENCRYPTED PRIVATE KEY-----` | PEM |
+
+| Installation | PEM key | OpenSSH key |
+|--------------|---------|-------------|
+| Container image | Yes | Yes |
+| `linux-mcp-server[bcrypt]` | Yes | Yes |
+| `linux-mcp-server` without the `bcrypt` extra (such as the Fedora RPM) | Yes | No - use `ssh-agent` |
+
+Decrypting OpenSSH-format keys requires the `bcrypt` package. The container image includes it; for a Python installation, add the extra:
+
+```bash
+uv tool install 'linux-mcp-server[bcrypt]'
+```
+
 ## Managing Host Keys
 
 The Linux MCP Server enables SSH host key checking by default. Checking host keys guards against server spoofing and man-in-the-middle attacks but does require some additional setup and maintenance.

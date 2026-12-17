@@ -1198,7 +1198,7 @@ wheels = [
 name = "linux-mcp-server"
 source = { editable = "." }
 dependencies = [
-    { name = "asyncssh", extra = ["bcrypt"] },
+    { name = "asyncssh" },
     { name = "fakeredis" },
     { name = "fastmcp" },
     { name = "httpx" },
@@ -1207,6 +1207,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+bcrypt = [
+    { name = "asyncssh", extra = ["bcrypt"] },
+]
 gcp = [
     { name = "google-auth", extra = ["requests"] },
 ]
@@ -1251,7 +1254,8 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "asyncssh", extras = ["bcrypt"], specifier = ">=2.22.0" },
+    { name = "asyncssh", specifier = ">=2.22.0" },
+    { name = "asyncssh", extras = ["bcrypt"], marker = "extra == 'bcrypt'", specifier = ">=2.22.0" },
     { name = "fakeredis", specifier = "<2.35" },
     { name = "fastmcp", specifier = ">=3.2.4,<4" },
     { name = "google-auth", extras = ["requests"], marker = "extra == 'gcp'", specifier = ">=2.40.0" },
@@ -1260,7 +1264,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
 ]
-provides-extras = ["gcp", "gssapi"]
+provides-extras = ["bcrypt", "gcp", "gssapi"]
 
 [package.metadata.requires-dev]
 dev = [

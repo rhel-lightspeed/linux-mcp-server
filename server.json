@@ -32,7 +32,7 @@
         },
         {
           "name": "LINUX_MCP_KEY_PASSPHRASE",
-          "description": "Passphrase for encrypted SSH key",
+          "description": "Passphrase for encrypted SSH key; ssh-agent is preferred. OpenSSH-format keys require the bcrypt extra",
           "isRequired": false,
           "format": "string",
           "isSecret": true
