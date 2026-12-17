@@ -12,7 +12,9 @@ import shlex
 import shutil
 import subprocess
 
+from collections.abc import AsyncIterator
 from collections.abc import Sequence
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
@@ -76,6 +78,15 @@ def discover_ssh_key() -> str | None:
     logger.debug("Not providing an SSH key")
 
 
+class _PooledConnection:
+    """A pooled SSH connection and how it is being used."""
+
+    def __init__(self, key: str, conn: asyncssh.SSHClientConnection):
+        self.key = key
+        self.conn = conn
+        self.active = 0  # Number of callers currently using the connection
+
+
 class SSHConnectionManager:
     """
     Manages SSH connections with connection pooling.
@@ -86,7 +97,7 @@ class SSHConnectionManager:
     """
 
     _instance: Optional["SSHConnectionManager"] = None
-    _connections: dict[str, asyncssh.SSHClientConnection]
+    _connections: dict[str, _PooledConnection]
     _ssh_key: str | None
 
     def __new__(cls):
@@ -97,16 +108,20 @@ class SSHConnectionManager:
             cls._instance._ssh_key = discover_ssh_key()
         return cls._instance
 
-    async def get_connection(self, host: Host) -> asyncssh.SSHClientConnection:
+    @asynccontextmanager
+    async def _use_connection(self, host: Host) -> AsyncIterator[asyncssh.SSHClientConnection]:
+        """Use a pooled connection to a host for the duration of the context."""
+        pooled = await self._take_pooled(host)
+        try:
+            yield pooled.conn
+        finally:
+            self._release_pooled(pooled)
+
+    async def _take_pooled(self, host: Host) -> _PooledConnection:
         """
-        Get or create an SSH connection to a host.
+        Get the pooled connection to a host, connecting if needed, and mark it in use.
 
-        Args:
-            host: Remote host address
-            username: SSH username
-
-        Returns:
-            SSH connection object
+        The caller must hand it back with _release_pooled() when done.
 
         Raises:
             ConnectionError: If connection fails
@@ -124,27 +139,37 @@ class SSHConnectionManager:
         # Build pool key including SSH key and username to avoid connection reuse conflicts
         key = f"{host}:{ssh_key or 'default'}:{username or 'default'}"
 
-        # Return existing connection if available
-        if key in self._connections:
-            conn = self._connections[key]
-            if not conn.is_closed():
-                # DEBUG level: Log connection reuse and pool state
-                logger.debug(f"SSH_REUSE: {key} | pool_size={len(self._connections)}")
-                # Use audit log with connection reuse info
-                log_ssh_connect(
-                    host,
-                    username=conn.get_extra_info("username"),
-                    status=Status.success,
-                    reused=True,
-                    key_path=ssh_key,
-                )
-                return conn
-            else:
-                # Connection was closed, remove it
-                logger.debug(f"SSH_POOL: remove_closed_connection | connection={key}")
-                del self._connections[key]
+        pooled = self._connections.get(key)
+        if pooled is not None and pooled.conn.is_closed():
+            logger.debug(f"SSH_POOL: remove_closed_connection | connection={key}")
+            del self._connections[key]
+            pooled = None
 
-        # Create new connection
+        if pooled is None:
+            pooled = _PooledConnection(key, await self._connect(host, key, ssh_key, username))
+            self._connections[key] = pooled
+            logger.debug(f"SSH_POOL: add_connection | connections={len(self._connections)}")
+        else:
+            logger.debug(f"SSH_REUSE: {key} | pool_size={len(self._connections)}")
+            log_ssh_connect(
+                host,
+                username=pooled.conn.get_extra_info("username"),
+                status=Status.success,
+                reused=True,
+                key_path=ssh_key,
+            )
+
+        pooled.active += 1
+        return pooled
+
+    def _release_pooled(self, pooled: _PooledConnection) -> None:
+        """Hand back a connection from _take_pooled()."""
+        pooled.active -= 1
+
+    async def _connect(
+        self, host: Host, key: str, ssh_key: str | None, username: str | None
+    ) -> asyncssh.SSHClientConnection:
+        """Open a new SSH connection to a host."""
         # DEBUG level: Log connection attempt before it completes
         logger.debug(f"SSH_CONNECTING: {key} | key={ssh_key or 'none'}")
 
@@ -175,21 +200,6 @@ class SSHConnectionManager:
                 connect_kwargs["username"] = username
 
             conn = await asyncssh.connect(**connect_kwargs)
-            self._connections[key] = conn
-
-            # Log successful connection using audit function
-            log_ssh_connect(
-                host,
-                username=conn.get_extra_info("username"),
-                status=Status.success,
-                reused=False,
-                key_path=ssh_key,
-            )
-
-            # DEBUG level: Log pool state
-            logger.debug(f"SSH_POOL: add_connection | connections={len(self._connections)}")
-
-            return conn
 
         except asyncssh.PermissionDenied as e:
             # Use audit log for authentication failure
@@ -201,6 +211,16 @@ class SSHConnectionManager:
             error_msg = str(e)
             log_ssh_connect(host, status=Status.failed, error=error_msg)
             raise ConnectionError(f"Failed to connect to {host}: {e}") from e
+
+        # Log successful connection using audit function
+        log_ssh_connect(
+            host,
+            username=conn.get_extra_info("username"),
+            status=Status.success,
+            reused=False,
+            key_path=ssh_key,
+        )
+        return conn
 
     async def execute_remote(
         self,
@@ -236,42 +256,41 @@ class SSHConnectionManager:
             ConnectionError: If SSH connection fails or command times out
         """
         with log_command_execution(shlex.join(command), host, description=description) as execution:
-            conn = await self.get_connection(host)
+            async with self._use_connection(host) as conn:
+                bin = command[0]
+                if not Path(bin).is_absolute():
+                    bin = await get_remote_bin_path(bin, host, conn)
 
-            bin = command[0]
-            if not Path(bin).is_absolute():
-                bin = await get_remote_bin_path(bin, host, conn)
+                cmd_str = shlex.join([bin, *command[1:]])
+                logger.debug("Executing remote command", extra={"command": cmd_str, "host": host})
 
-            cmd_str = shlex.join([bin, *command[1:]])
-            logger.debug("Executing remote command", extra={"command": cmd_str, "host": host})
+                try:
+                    result = await conn.run(cmd_str, check=False, timeout=timeout, encoding=encoding)
+                except asyncssh.TimeoutError:
+                    raise ConnectionError(
+                        f"Command timed out after {timeout}s on {conn.get_extra_info('username')}@{host}"
+                    ) from None
+                except asyncssh.Error as exc:
+                    raise ConnectionError(f"Failed to execute command on {host}: {exc}") from exc
 
-            try:
-                result = await conn.run(cmd_str, check=False, timeout=timeout, encoding=encoding)
-            except asyncssh.TimeoutError:
-                raise ConnectionError(
-                    f"Command timed out after {timeout}s on {conn.get_extra_info('username')}@{host}"
-                ) from None
-            except asyncssh.Error as exc:
-                raise ConnectionError(f"Failed to execute command on {host}: {exc}") from exc
+                return_code = result.exit_status if result.exit_status is not None else 0
+                execution.set_exit_status(return_code)
 
-            return_code = result.exit_status if result.exit_status is not None else 0
-            execution.set_exit_status(return_code)
+                stdout = result.stdout if result.stdout else b"" if encoding is None else ""
+                stderr = result.stderr if result.stderr else b"" if encoding is None else ""
 
-            stdout = result.stdout if result.stdout else b"" if encoding is None else ""
-            stderr = result.stderr if result.stderr else b"" if encoding is None else ""
-
-            return return_code, stdout, stderr
+                return return_code, stdout, stderr
 
     async def close_all(self):
         """Close all SSH connections."""
         connection_count = len(self._connections)
         logger.debug(f"Closing {connection_count} SSH connections")
 
-        for key, conn in list(self._connections.items()):
+        for key, pooled in list(self._connections.items()):
             try:
                 logger.debug(f"SSH_CLOSE: {key}")
-                conn.close()
-                await conn.wait_closed()
+                pooled.conn.close()
+                await pooled.conn.wait_closed()
             except Exception as e:
                 logger.warning(f"Error closing connection to {key}: {e}")
 

@@ -35,7 +35,7 @@ async def test_known_hosts_configuration(
     mocker.patch("pathlib.Path.home", return_value=tmp_path)
 
     with caplog.at_level("WARNING"):
-        await ssh_manager.get_connection("testhost")
+        await ssh_manager._take_pooled("testhost")
 
     known_hosts = mock_asyncssh_connect.call_args.kwargs["known_hosts"]
     if expect_none:

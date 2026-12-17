@@ -1,5 +1,6 @@
 import logging
 
+from contextlib import nullcontext
 from pathlib import Path
 
 import asyncssh
@@ -19,33 +20,50 @@ async def test_connection_manager_singleton():
     assert manager1 is manager2
 
 
-async def test_get_connection(mock_connection, mock_asyncssh_connect):
+async def test_take_pooled(mock_connection, mock_asyncssh_connect):
     """Test getting a new SSH connection."""
     manager = SSHConnectionManager()
-    await manager.get_connection("host1")
-    await manager.get_connection("host1")  # Called twice to verify asyncssh.connect is only be called once
+    first = await manager._take_pooled("host1")
+    second = await manager._take_pooled("host1")  # Called twice to verify asyncssh.connect is only be called once
 
     mock_asyncssh_connect.assert_called_once()
+    assert first is second
+    assert first.conn is mock_connection
+    assert first.active == 2
 
 
-async def test_get_connection_user_from_config(mocker, mock_asyncssh_connect):
+async def test_take_pooled_replaces_closed_connection(mock_connection, mock_asyncssh_connect, make_connection):
+    manager = SSHConnectionManager()
+    await manager._take_pooled("host1")
+    mock_connection.is_closed.return_value = True
+    replacement = make_connection()
+    mock_asyncssh_connect.return_value = replacement
+
+    pooled = await manager._take_pooled("host1")
+
+    assert pooled.conn is replacement
+    assert pooled.active == 1
+    assert list(manager._connections.values()) == [pooled]
+
+
+async def test_take_pooled_user_from_config(mocker, mock_asyncssh_connect):
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "bobo")
 
     manager = SSHConnectionManager()
-    await manager.get_connection("host1")
+    await manager._take_pooled("host1")
 
     assert mock_asyncssh_connect.call_args.kwargs.get("username") == "bobo"
 
 
-async def test_get_connection_enables_keepalive(mocker, mock_asyncssh_connect):
+async def test_take_pooled_enables_keepalive(mocker, mock_asyncssh_connect):
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.ssh_keepalive_interval", 7)
 
-    await SSHConnectionManager().get_connection("host1")
+    await SSHConnectionManager()._take_pooled("host1")
 
     assert mock_asyncssh_connect.call_args.kwargs["keepalive_interval"] == 7
 
 
-async def test_get_connection_different_hosts(mocker, mock_asyncssh_connect):
+async def test_take_pooled_different_hosts(mocker, mock_asyncssh_connect):
     """Test that different hosts get different connections."""
 
     manager = SSHConnectionManager()
@@ -60,8 +78,8 @@ async def test_get_connection_different_hosts(mocker, mock_asyncssh_connect):
 
     mock_asyncssh_connect.side_effect = async_connect
 
-    conn1 = await manager.get_connection("host1")
-    conn2 = await manager.get_connection("host2")
+    conn1 = (await manager._take_pooled("host1")).conn
+    conn2 = (await manager._take_pooled("host2")).conn
 
     assert conn1 is not conn2
 
@@ -83,8 +101,6 @@ async def test_execute_remote_command_failure(mocker, mock_connection):
     manager = SSHConnectionManager()
 
     mock_connection.run.side_effect = asyncssh.Error(1, "Raised intentionally")
-    mock_get_connection = mocker.AsyncMock(asyncssh.SSHClientConnection, return_value=mock_connection)
-    mocker.patch.object(manager, "get_connection", mock_get_connection)
 
     with pytest.raises(ConnectionError, match="Raised intentionally"):
         await manager.execute_remote(["/invalid_command"], "testhost")
@@ -122,6 +138,27 @@ async def test_execute_remote_uses_discovered_key(mocker, mock_asyncssh_connect)
     assert call_kwargs.get("client_keys") == ["/home/user/.ssh/id_ed25519"]
 
 
+@pytest.mark.parametrize("fails", [False, True])
+async def test_execute_remote_holds_connection_only_while_running(mock_connection, fails):
+    """The connection is in use for the whole command, and handed back however the command ends."""
+    manager = SSHConnectionManager()
+
+    async def run(*args, **kwargs):
+        (pooled,) = manager._connections.values()
+        assert pooled.active == 1
+        if fails:
+            raise asyncssh.Error(1, "Raised intentionally")
+        return asyncssh.SSHCompletedProcess(exit_status=0, stdout="", stderr="")
+
+    mock_connection.run.side_effect = run
+
+    with pytest.raises(ConnectionError) if fails else nullcontext():
+        await manager.execute_remote(["/bin/true"], "host1")
+
+    (pooled,) = manager._connections.values()
+    assert pooled.active == 0
+
+
 async def test_close_connections(mocker, mock_asyncssh_connect):
     """Test closing all connections."""
     manager = SSHConnectionManager()
@@ -136,8 +173,8 @@ async def test_close_connections(mocker, mock_asyncssh_connect):
 
     mock_asyncssh_connect.side_effect = async_connect
 
-    await manager.get_connection("host1")
-    await manager.get_connection("host2")
+    await manager._take_pooled("host1")
+    await manager._take_pooled("host2")
     await manager.close_all()
 
     assert mock_conn1.close.call_count == 1
@@ -145,8 +182,8 @@ async def test_close_connections(mocker, mock_asyncssh_connect):
     assert len(manager._connections) == 0
 
 
-async def test_get_connection_uses_custom_ssh_key_from_context(mocker, mock_asyncssh_connect):
-    """Test get_connection reads ssh_key_path from ExecutionContext."""
+async def test_take_pooled_uses_custom_ssh_key_from_context(mocker, mock_asyncssh_connect):
+    """Test _take_pooled reads ssh_key_path from ExecutionContext."""
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "defaultuser")
 
     manager = SSHConnectionManager()
@@ -155,14 +192,14 @@ async def test_get_connection_uses_custom_ssh_key_from_context(mocker, mock_asyn
     context = ExecutionContext(ssh_key_path=Path("/custom/.ssh/custom_key"))
 
     with use_execution_context(context):
-        await manager.get_connection("testhost")
+        await manager._take_pooled("testhost")
 
     call_kwargs = mock_asyncssh_connect.call_args.kwargs
     assert call_kwargs.get("client_keys") == ["/custom/.ssh/custom_key"]
 
 
-async def test_get_connection_uses_custom_username_from_context(mocker, mock_asyncssh_connect):
-    """Test get_connection reads ssh_key_user from ExecutionContext."""
+async def test_take_pooled_uses_custom_username_from_context(mocker, mock_asyncssh_connect):
+    """Test _take_pooled reads ssh_key_user from ExecutionContext."""
     mocker.patch("linux_mcp_server.connection.ssh.CONFIG.user", "defaultuser")
 
     manager = SSHConnectionManager()
@@ -170,7 +207,7 @@ async def test_get_connection_uses_custom_username_from_context(mocker, mock_asy
     context = ExecutionContext(ssh_key_user="customuser")
 
     with use_execution_context(context):
-        await manager.get_connection("testhost")
+        await manager._take_pooled("testhost")
 
     call_kwargs = mock_asyncssh_connect.call_args.kwargs
     assert call_kwargs.get("username") == "customuser"
@@ -181,8 +218,8 @@ async def test_pooled_connection_logs_success_once(mocker, mock_connection, mock
     mocker.patch.object(manager, "_ssh_key", "/example/key")
 
     with caplog.at_level(logging.INFO):
-        await manager.get_connection("pooled-host")
-        await manager.get_connection("pooled-host")
+        await manager._take_pooled("pooled-host")
+        await manager._take_pooled("pooled-host")
 
     events = [r for r in caplog.records if getattr(r, "audit_event", None) == Event.SSH_CONNECT]
     assert len(events) == 1

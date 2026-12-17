@@ -672,8 +672,8 @@ async def test_execution_errors_become_tool_errors(mcp_client, mocker, caplog, f
         host = "remote"
         expected_error = "Connection refused"
         mocker.patch.object(
-            SSHConnectionManager(),
-            "get_connection",
+            SSHConnectionManager,
+            "_take_pooled",
             autospec=True,
             side_effect=ConnectionRefusedError(expected_error),
         )
