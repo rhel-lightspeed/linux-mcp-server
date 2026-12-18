@@ -31,7 +31,7 @@ See [Shared Server](shared.md) for TLS, authentication, and authorization setup.
 |------------------|---------|-------------|
 | `--user`<br>`LINUX_MCP_USER` | *(empty)* | Default username for SSH connections |
 | `--ssh-key-path`<br>`LINUX_MCP_SSH_KEY_PATH` | *(none)* | Path to SSH private key file |
-| `--key-passphrase`<br>`LINUX_MCP_KEY_PASSPHRASE` | *(empty)* | Passphrase for encrypted SSH key |
+| `--key-passphrase`<br>`LINUX_MCP_KEY_PASSPHRASE` | *(empty)* | Passphrase for an encrypted SSH key. To decrypt OpenSSH-formatted keys (the `ssh-keygen` default), the `bcrypt` extra is required (installed in the container image). Using `ssh-agent` is preferring over this setting. See [Encrypted SSH Keys](ssh.md#encrypted-ssh-keys) for more details. |
 | `--search-for-ssh-key`<br>`LINUX_MCP_SEARCH_FOR_SSH_KEY` | `False` | Auto-discover SSH keys in `~/.ssh` |
 | `--command-timeout`<br>`LINUX_MCP_COMMAND_TIMEOUT` | `30` | Local and remote command timeout in seconds |
 | `--ssh-keepalive-interval`<br>`LINUX_MCP_SSH_KEEPALIVE_INTERVAL` | `15` | Seconds between SSH keepalive probes; a host that misses three in a row is treated as disconnected |
