@@ -6,6 +6,7 @@ server is built with ``LINUX_MCP_TOOLSET=both`` (see ``tests/conftest.py``).
 
 import logging
 import shlex
+import sys
 
 from importlib import import_module
 from pathlib import Path
@@ -286,6 +287,59 @@ class TestWrapScriptBranch:
             returncode, stdout, stderr = await execute_command(_wrap_script(details), host=LOCALHOST)
         assert returncode == 0, stderr
         assert str(stdout).strip() == expected
+
+
+SYSTEMD_RUN_EXPANDING_STUB = """\
+#!{python}
+# Stand-in for systemd-run that applies the ExecStart= variable expansion systemd applies to
+# the command line it is given ("$$" -> "$", "${{NAME}}" -> value from the unit environment),
+# then runs the command.
+import os, re, sys
+args = sys.argv[1:]
+if args == ["--version"]:
+    sys.exit(0)
+start = next(i for i, a in enumerate(args) if not a.startswith("--"))
+cmd = [
+    re.sub(r"\\$\\$|\\$\\{{([^}}]*)\\}}", lambda m: "$" if m.group(0) == "$$" else os.environ.get(m.group(1), ""), a)
+    for a in args[start:]
+]
+os.execvp(cmd[0], cmd)
+"""
+
+DOLLAR_SCRIPT = """Y=5; printf '%s\\n' "${Y}" "${#Y}" '$$' "$Y\""""
+
+
+class TestWrapScriptDollarSigns:
+    """The script bash runs is the script that was submitted, ``$`` included, on both branches."""
+
+    @pytest.fixture
+    def stub_dir(self, tmp_path: Path, mocker: Any) -> Path:
+        stubs = (("sudo", SUDO_STUB), ("systemd-run", SYSTEMD_RUN_EXPANDING_STUB.format(python=sys.executable)))
+        for name, body in stubs:
+            stub = tmp_path / name
+            stub.write_text(body)
+            stub.chmod(0o755)
+        mocker.patch.object(run_script_mod, "SUDO", str(tmp_path / "sudo"))
+        mocker.patch.object(run_script_mod, "SYSTEMD_RUN", str(tmp_path / "systemd-run"))
+        return tmp_path
+
+    @pytest.mark.parametrize("readonly", [True, False])
+    @pytest.mark.parametrize("sandboxed", [True, False], ids=["systemd-run", "direct"])
+    async def test_dollar_signs_reach_bash_unchanged(self, stub_dir: Path, sandboxed: bool, readonly: bool) -> None:
+        if sandboxed:
+            (stub_dir / "allow").touch()
+        details = ScriptDetails(
+            state="waiting-approval",
+            script_type=SCRIPT_TYPE_BASH,
+            script=DOLLAR_SCRIPT,
+            description="Print variables",
+            host=LOCALHOST,
+            readonly=readonly,
+        )
+        with use_execution_context(ExecutionContext(allow_local=True)):
+            returncode, stdout, stderr = await execute_command(_wrap_script(details), host=LOCALHOST)
+        assert returncode == 0, stderr
+        assert str(stdout).splitlines() == ["5", "1", "$$", "5"]
 
 
 class TestValidateScriptMCP:
