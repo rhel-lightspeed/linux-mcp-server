@@ -207,11 +207,13 @@ SYSTEMD_RUN = "/usr/bin/systemd-run"
 # password, else run script directly. Use the same binaries when probing as when executing
 # in the sandbox.
 # Template uses {script_type} and {script}; script is escaped via shlex.quote().
+# systemd-run expands "${NAME}" and "$$" in the command line it is given (ExecStart= rules), so
+# every "$" is doubled on that branch only; systemd turns "$$" back into "$".
 WRAPPER_TEMPLATE = """\
 set -euo pipefail
 SCRIPT={script}
 if {sudo} -n {systemd_run} --version >/dev/null 2>&1; then
-  exec {sudo} {systemd_run} {systemd_run_args} {script_type} -c "$SCRIPT"
+  exec {sudo} {systemd_run} {systemd_run_args} {script_type} -c "${{SCRIPT//\\$/\\$\\$}}"
 else
   exec {script_type} -c "$SCRIPT"
 fi
