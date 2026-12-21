@@ -53,20 +53,20 @@ arches:
     name: git-core-doc
     evr: 2.52.1-1.el10_3
     sourcerpm: git-2.52.1-1.el10_3.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/glibc-devel-2.39-147.el10_3.2.aarch64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/g/glibc-devel-2.39-147.el10_3.3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 593775
-    checksum: sha256:c192f247beda59d2b7783e8eb3e2940c49142583e806ef609ebbd98782cae732
+    size: 593742
+    checksum: sha256:aeee06981988b7de0e79e81d968d814d2364234d5739900074ba6312b1aedbfa
     name: glibc-devel
-    evr: 2.39-147.el10_3.2
-    sourcerpm: glibc-2.39-147.el10_3.2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.25.1.el10_3.aarch64.rpm
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/kernel-headers-6.12.0-264.28.1.el10_3.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
-    size: 3585781
-    checksum: sha256:2981e13e7ad1c7887a4375d543ea75bbae514abfe3f7e33495bb03c93c898118
+    size: 3647861
+    checksum: sha256:250e9ead3225f43d24f9cb75edc40fa884cc736557058a5f63225c89cc299d01
     name: kernel-headers
-    evr: 6.12.0-264.25.1.el10_3
-    sourcerpm: kernel-6.12.0-264.25.1.el10_3.src.rpm
+    evr: 6.12.0-264.28.1.el10_3
+    sourcerpm: kernel-6.12.0-264.28.1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/appstream/os/Packages/k/keyutils-libs-devel-1.6.3-5.el10.aarch64.rpm
     repoid: ubi-10-for-aarch64-appstream-rpms
     size: 66529
@@ -753,6 +753,27 @@ arches:
     name: gdbm-libs
     evr: 1:1.23-12.el10_0
     sourcerpm: gdbm-1.23-12.el10_0.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/g/glibc-2.39-147.el10_3.3.aarch64.rpm
+    repoid: ubi-10-for-aarch64-baseos-rpms
+    size: 1861001
+    checksum: sha256:0bd1385d6542710801089319efb8112d4d0ef82776d3fd5265936646d8062a8e
+    name: glibc
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/g/glibc-common-2.39-147.el10_3.3.aarch64.rpm
+    repoid: ubi-10-for-aarch64-baseos-rpms
+    size: 318741
+    checksum: sha256:0b835f3af6a5941bd81521ba51937e60e57784f0ab8dcedfe58820294b416d59
+    name: glibc-common
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/g/glibc-minimal-langpack-2.39-147.el10_3.3.aarch64.rpm
+    repoid: ubi-10-for-aarch64-baseos-rpms
+    size: 30049
+    checksum: sha256:f8550fa492c37c9b125ec74eda29122066625d166f0090dd88f9523f286985b5
+    name: glibc-minimal-langpack
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/g/groff-base-1.23.0-10.el10.aarch64.rpm
     repoid: ubi-10-for-aarch64-baseos-rpms
     size: 1148528
@@ -956,13 +977,13 @@ arches:
     name: python3-pip-wheel
     evr: 23.3.2-11.el10_2
     sourcerpm: python-pip-23.3.2-11.el10_2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/s/shadow-utils-4.15.0-13.el10.aarch64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/s/shadow-utils-4.15.0-13.el10_3.1.aarch64.rpm
     repoid: ubi-10-for-aarch64-baseos-rpms
-    size: 1417152
-    checksum: sha256:7e537bddd8e2baea23d876ef8d865e6696358d9484806f8f7764bad1e0c2b934
+    size: 1417228
+    checksum: sha256:587b6c4f066e2e62b6b7acd8f60aaed6c766edae09d7779e56686d4646ce5648
     name: shadow-utils
-    evr: 2:4.15.0-13.el10
-    sourcerpm: shadow-utils-4.15.0-13.el10.src.rpm
+    evr: 2:4.15.0-13.el10_3.1
+    sourcerpm: shadow-utils-4.15.0-13.el10_3.1.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/os/Packages/t/tzdata-2026f-1.el10_3.noarch.rpm
     repoid: ubi-10-for-aarch64-baseos-rpms
     size: 937316
@@ -1279,12 +1300,12 @@ arches:
     checksum: sha256:fbb507a42a8edb9d0d0cbc7ec394d1fe7bb7c2f0456b98ce4fb5fa20036b3cbc
     name: gdbm
     evr: 1:1.23-12.el10_0
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/g/glibc-2.39-147.el10_3.2.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/g/glibc-2.39-147.el10_3.3.src.rpm
     repoid: ubi-10-for-aarch64-baseos-source-rpms
-    size: 21760665
-    checksum: sha256:40803750eb88f5d1f49561f58cbe1be40086ae08d87375ee05007ec398451497
+    size: 21761905
+    checksum: sha256:4935a7a0cfdfff2709627ee161734e44c51f412909faeca079e5316f8349a532
     name: glibc
-    evr: 2.39-147.el10_3.2
+    evr: 2.39-147.el10_3.3
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/g/groff-1.23.0-10.el10.src.rpm
     repoid: ubi-10-for-aarch64-baseos-source-rpms
     size: 7488146
@@ -1447,12 +1468,12 @@ arches:
     checksum: sha256:74086760cdcce9e7f023ca23125f8fd79192636a9e3f63fdddad36171cf0704a
     name: python3.12
     evr: 3.12.16-3.el10_3
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/s/shadow-utils-4.15.0-13.el10.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/s/shadow-utils-4.15.0-13.el10_3.1.src.rpm
     repoid: ubi-10-for-aarch64-baseos-source-rpms
-    size: 1930087
-    checksum: sha256:c38f2f54d05a47bb2c85ff0229ba8d9ed469b2096077b0d433dc48d4bd792bbd
+    size: 1968041
+    checksum: sha256:cb689e00531746364d8486bb4e72851f679aa723cbbbabd6ba523e6a5ebebd5e
     name: shadow-utils
-    evr: 2:4.15.0-13.el10
+    evr: 2:4.15.0-13.el10_3.1
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/aarch64/baseos/source/SRPMS/Packages/t/tzdata-2026f-1.el10_3.src.rpm
     repoid: ubi-10-for-aarch64-baseos-source-rpms
     size: 944379
@@ -1517,20 +1538,20 @@ arches:
     name: git-core-doc
     evr: 2.52.1-1.el10_3
     sourcerpm: git-2.52.1-1.el10_3.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/g/glibc-devel-2.39-147.el10_3.2.x86_64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/g/glibc-devel-2.39-147.el10_3.3.x86_64.rpm
     repoid: ubi-10-for-x86_64-appstream-rpms
-    size: 602640
-    checksum: sha256:ce639eb80162f3ffe48fabceee96b51c7d4c968b9e110e3d8555a7d3b440f27a
+    size: 602688
+    checksum: sha256:273c0126b1aea6f75cff534620127e0954657fa0dfd0a971e0d8c1e9c4758086
     name: glibc-devel
-    evr: 2.39-147.el10_3.2
-    sourcerpm: glibc-2.39-147.el10_3.2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/kernel-headers-6.12.0-264.25.1.el10_3.x86_64.rpm
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/kernel-headers-6.12.0-264.28.1.el10_3.x86_64.rpm
     repoid: ubi-10-for-x86_64-appstream-rpms
-    size: 3624289
-    checksum: sha256:2faa9973b287eee3a1fe471fffbcfdadc0a4c0daba3a274b42f32ade855724f0
+    size: 3686421
+    checksum: sha256:c4f5857a221f633a021baa2fe38248c23f7fb22dddb565a80a515e3dfc2991be
     name: kernel-headers
-    evr: 6.12.0-264.25.1.el10_3
-    sourcerpm: kernel-6.12.0-264.25.1.el10_3.src.rpm
+    evr: 6.12.0-264.28.1.el10_3
+    sourcerpm: kernel-6.12.0-264.28.1.el10_3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/appstream/os/Packages/k/keyutils-libs-devel-1.6.3-5.el10.x86_64.rpm
     repoid: ubi-10-for-x86_64-appstream-rpms
     size: 66541
@@ -2203,6 +2224,27 @@ arches:
     name: gdbm-libs
     evr: 1:1.23-12.el10_0
     sourcerpm: gdbm-1.23-12.el10_0.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/g/glibc-2.39-147.el10_3.3.x86_64.rpm
+    repoid: ubi-10-for-x86_64-baseos-rpms
+    size: 2204651
+    checksum: sha256:823250d9127b1505fa6b5ae8b543ac009b47e64ff035234d61b6de24f9860696
+    name: glibc
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/g/glibc-common-2.39-147.el10_3.3.x86_64.rpm
+    repoid: ubi-10-for-x86_64-baseos-rpms
+    size: 331774
+    checksum: sha256:56784b610f4922ee0d328564c833bd690f6d70c1695671f4ac3130391d9c6a41
+    name: glibc-common
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/g/glibc-minimal-langpack-2.39-147.el10_3.3.x86_64.rpm
+    repoid: ubi-10-for-x86_64-baseos-rpms
+    size: 30081
+    checksum: sha256:c9aec4728f66c093cde10d28340cfbceee75d43f9ff95faf773bed0e2b7d0c24
+    name: glibc-minimal-langpack
+    evr: 2.39-147.el10_3.3
+    sourcerpm: glibc-2.39-147.el10_3.3.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/g/groff-base-1.23.0-10.el10.x86_64.rpm
     repoid: ubi-10-for-x86_64-baseos-rpms
     size: 1182753
@@ -2399,13 +2441,13 @@ arches:
     name: python3-pip-wheel
     evr: 23.3.2-11.el10_2
     sourcerpm: python-pip-23.3.2-11.el10_2.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/s/shadow-utils-4.15.0-13.el10.x86_64.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/s/shadow-utils-4.15.0-13.el10_3.1.x86_64.rpm
     repoid: ubi-10-for-x86_64-baseos-rpms
-    size: 1413886
-    checksum: sha256:a3e7f56647fae40a6a5030d6a368148906ed60511754dbebe9427c4bb4f587ee
+    size: 1418374
+    checksum: sha256:cb16c8e32b97e7d4fb8903267b5857de671dad89aead8e1027702cc3b681c01b
     name: shadow-utils
-    evr: 2:4.15.0-13.el10
-    sourcerpm: shadow-utils-4.15.0-13.el10.src.rpm
+    evr: 2:4.15.0-13.el10_3.1
+    sourcerpm: shadow-utils-4.15.0-13.el10_3.1.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/os/Packages/t/tzdata-2026f-1.el10_3.noarch.rpm
     repoid: ubi-10-for-x86_64-baseos-rpms
     size: 937316
@@ -2722,12 +2764,12 @@ arches:
     checksum: sha256:fbb507a42a8edb9d0d0cbc7ec394d1fe7bb7c2f0456b98ce4fb5fa20036b3cbc
     name: gdbm
     evr: 1:1.23-12.el10_0
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/g/glibc-2.39-147.el10_3.2.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/g/glibc-2.39-147.el10_3.3.src.rpm
     repoid: ubi-10-for-x86_64-baseos-source-rpms
-    size: 21760665
-    checksum: sha256:40803750eb88f5d1f49561f58cbe1be40086ae08d87375ee05007ec398451497
+    size: 21761905
+    checksum: sha256:4935a7a0cfdfff2709627ee161734e44c51f412909faeca079e5316f8349a532
     name: glibc
-    evr: 2.39-147.el10_3.2
+    evr: 2.39-147.el10_3.3
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/g/groff-1.23.0-10.el10.src.rpm
     repoid: ubi-10-for-x86_64-baseos-source-rpms
     size: 7488146
@@ -2890,12 +2932,12 @@ arches:
     checksum: sha256:74086760cdcce9e7f023ca23125f8fd79192636a9e3f63fdddad36171cf0704a
     name: python3.12
     evr: 3.12.16-3.el10_3
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/s/shadow-utils-4.15.0-13.el10.src.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/s/shadow-utils-4.15.0-13.el10_3.1.src.rpm
     repoid: ubi-10-for-x86_64-baseos-source-rpms
-    size: 1930087
-    checksum: sha256:c38f2f54d05a47bb2c85ff0229ba8d9ed469b2096077b0d433dc48d4bd792bbd
+    size: 1968041
+    checksum: sha256:cb689e00531746364d8486bb4e72851f679aa723cbbbabd6ba523e6a5ebebd5e
     name: shadow-utils
-    evr: 2:4.15.0-13.el10
+    evr: 2:4.15.0-13.el10_3.1
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/x86_64/baseos/source/SRPMS/Packages/t/tzdata-2026f-1.el10_3.src.rpm
     repoid: ubi-10-for-x86_64-baseos-source-rpms
     size: 944379
