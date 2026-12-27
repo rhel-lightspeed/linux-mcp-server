@@ -408,6 +408,29 @@ class TestPcpStatus:
         commands_run = {call.args[0][0] for call in mock_execute.call_args_list}
         assert commands_run.isdisjoint({"timedatectl", "pminfo", "pmdumplog"})
 
+    async def test_pmcd_without_pmlogger_is_not_an_error(self, mcp_client: Client, mock_execute: MockType) -> None:
+        """pmcd can run without pmlogger; it then names no primary archive, so there are no ranges to report."""
+        respond = self.responder({"pminfo": (0, "\npmcd.pmlogger.archive\nNo value(s) available!\n", "")})
+
+        def only_pmcd_active(args: tuple[str, ...], **kwargs: object) -> tuple[int, str, str]:
+            if args[:2] == ("systemctl", "is-active") and args[-1] != "pmcd":
+                return (3, "inactive\n", "")
+            return respond(args, **kwargs)
+
+        mock_execute.side_effect = only_pmcd_active
+        result = await mcp_client.call_tool("get_system_information", {"host": "localhost"})
+        info = result.structured_content
+        assert info is not None
+        pcp = info["pcp"]
+
+        assert info["hostname"] == "example.test"
+        assert pcp["installed"] is True
+        assert pcp["pmcd_running"] is True
+        assert pcp["pmlogger_running"] is False
+        assert pcp["available_time_ranges"] is None
+        commands_run = {call.args[0][0] for call in mock_execute.call_args_list}
+        assert commands_run.isdisjoint({"pminfo", "pmdumplog"})
+
     async def test_empty_archives_leave_the_ranges_out(self, mcp_client: Client, mock_execute: MockType) -> None:
         """pmlogger may be running without having written an archive worth reporting yet."""
         pcp = await self.call(mcp_client, mock_execute, {"pmdumplog": (0, "", "")})
