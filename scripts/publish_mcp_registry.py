@@ -86,7 +86,7 @@ def main():
         )
         sys.exit(message)
 
-    version = github_ref.removeprefix("refs/tags/v")
+    version = github_ref.removeprefix("refs/tags/").removeprefix("v")
     if not version:
         sys.exit("Error: Could not extract version from GITHUB_REF")
 
