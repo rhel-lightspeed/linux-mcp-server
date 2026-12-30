@@ -192,15 +192,35 @@ COMMANDS: Mapping[str, CommandGroup] = MappingProxyType(
                 ),
             }
         ),
+        # -L so a start path that is a symlink is entered and symlinked entries resolve to their targets;
+        # -xtype l catches every symlink on GNU find, including broken ones, which -type cannot name under -L.
+        # du lists only directories (symlinked ones included) even with -L; see the tool docstrings.
         "list_directories_size": CommandGroup(
             commands={
-                "default": CommandSpec(args=("du", "-b", "--one-file-system", "--max-depth=1", "{path}")),
+                "default": CommandSpec(args=("du", "-L", "-b", "--one-file-system", "--max-depth=1", "{path}")),
             }
         ),
         "list_directories_name": CommandGroup(
             commands={
                 "default": CommandSpec(
-                    args=("find", "{path}", "-mindepth", "1", "-maxdepth", "1", "-type", "d", "-printf", "%f\\n")
+                    args=(
+                        "find",
+                        "-L",
+                        "{path}",
+                        "-mindepth",
+                        "1",
+                        "-maxdepth",
+                        "1",
+                        "(",
+                        "-type",
+                        "d",
+                        "-o",
+                        "-xtype",
+                        "l",
+                        ")",
+                        "-printf",
+                        "%f\\n",
+                    )
                 ),
             }
         ),
@@ -210,13 +230,19 @@ COMMANDS: Mapping[str, CommandGroup] = MappingProxyType(
                 "default": CommandSpec(
                     args=(
                         "find",
+                        "-L",
                         "{path}",
                         "-mindepth",
                         "1",
                         "-maxdepth",
                         "1",
+                        "(",
                         "-type",
                         "d",
+                        "-o",
+                        "-xtype",
+                        "l",
+                        ")",
                         "-printf",
                         "%T@:%Tz\\t%f\\n",
                     )
@@ -226,14 +252,48 @@ COMMANDS: Mapping[str, CommandGroup] = MappingProxyType(
         "list_files_size": CommandGroup(
             commands={
                 "default": CommandSpec(
-                    args=("find", "{path}", "-mindepth", "1", "-maxdepth", "1", "-type", "f", "-printf", "%s\\t%f\\n")
+                    args=(
+                        "find",
+                        "-L",
+                        "{path}",
+                        "-mindepth",
+                        "1",
+                        "-maxdepth",
+                        "1",
+                        "(",
+                        "-type",
+                        "f",
+                        "-o",
+                        "-xtype",
+                        "l",
+                        ")",
+                        "-printf",
+                        "%s\\t%f\\n",
+                    )
                 ),
             }
         ),
         "list_files_name": CommandGroup(
             commands={
                 "default": CommandSpec(
-                    args=("find", "{path}", "-mindepth", "1", "-maxdepth", "1", "-type", "f", "-printf", "%f\\n")
+                    args=(
+                        "find",
+                        "-L",
+                        "{path}",
+                        "-mindepth",
+                        "1",
+                        "-maxdepth",
+                        "1",
+                        "(",
+                        "-type",
+                        "f",
+                        "-o",
+                        "-xtype",
+                        "l",
+                        ")",
+                        "-printf",
+                        "%f\\n",
+                    )
                 ),
             }
         ),
@@ -243,15 +303,43 @@ COMMANDS: Mapping[str, CommandGroup] = MappingProxyType(
                 "default": CommandSpec(
                     args=(
                         "find",
+                        "-L",
+                        "{path}",
+                        "-mindepth",
+                        "1",
+                        "-maxdepth",
+                        "1",
+                        "(",
+                        "-type",
+                        "f",
+                        "-o",
+                        "-xtype",
+                        "l",
+                        ")",
+                        "-printf",
+                        "%T@:%Tz\\t%f\\n",
+                    )
+                ),
+            }
+        ),
+        # Name and target type of every symlink one level under the path; the listing tools keep the
+        # links of the right type by it. Without -L here, -type l matches every symlink in one pass,
+        # and %Y reports the target's type (findutils 4.9 prints N for a broken link).
+        "list_symlinks": CommandGroup(
+            commands={
+                "default": CommandSpec(
+                    args=(
+                        "find",
+                        "-H",
                         "{path}",
                         "-mindepth",
                         "1",
                         "-maxdepth",
                         "1",
                         "-type",
-                        "f",
+                        "l",
                         "-printf",
-                        "%T@:%Tz\\t%f\\n",
+                        "%Y\\t%f\\n",
                     )
                 ),
             }
