@@ -38,6 +38,12 @@ class SortBy(StrEnum):
     DESCENDING = "descending"
 
 
+# Symlink target types each tool keeps, per the tool description; findutils 4.9 reports
+# the target type of a broken link as "N", and broken links are listed by both tools.
+DIRECTORIES_SYMLINK_TARGET_TYPES = {"d", "N"}
+FILES_SYMLINK_TARGET_TYPES = {"f", "N"}
+
+
 def attr_sorter(order_by: OrderBy):
     """Sort based on the given attribute in a case-insensitive manner"""
 
@@ -53,6 +59,8 @@ def attr_sorter(order_by: OrderBy):
 async def _list_resources(
     path: Path,
     command: CommandSpec,
+    symlinks_command: CommandSpec,
+    symlink_target_types: set[str],
     order_by: OrderBy,
     sort: SortBy,
     top_n: int | None,
@@ -67,6 +75,24 @@ async def _list_resources(
         raise ToolError(f"Error running command: command failed with return code {returncode}: {stderr}")
 
     entries = parser(stdout, order_by)
+
+    # A -L listing cannot tell a symlink from its target, so the symlinks among the entries are
+    # identified by a separate pass that reports their target types; a pass that fails flags none.
+    _, symlink_stdout, _ = await symlinks_command.run(host=host, path=path)
+    symlink_targets: dict[str, str] = {}
+    for line in symlink_stdout.splitlines():
+        target, sep, name = line.partition("\t")
+        if sep:
+            symlink_targets[name] = target
+    kept: list[NodeEntry] = []
+    for entry in entries:
+        target_type = symlink_targets.get(entry.name)
+        if target_type is None:
+            kept.append(entry)  # not a symlink; what the primary command found stands
+        elif target_type in symlink_target_types:
+            entry.is_symlink = True
+            kept.append(entry)
+    entries = kept
 
     reverse = sort == SortBy.DESCENDING
     entries = sorted(entries, key=attr_sorter(order_by), reverse=reverse)
@@ -100,7 +126,12 @@ async def list_block_devices(
 
 @mcp.tool(
     title="List directories",
-    description="List directories under a specified path with various sorting options.",
+    description=(
+        "List directories under a specified path with various sorting options. "
+        "Symbolic links are followed and listed by target type (symlinks to directories here), "
+        "broken ones included, including when the path itself is a symlink, and are marked "
+        "with is_symlink."
+    ),
     tags={"fixed", "directories", "filesystem", "storage"},
     annotations=ToolAnnotations(readOnlyHint=True),
 )
@@ -129,6 +160,10 @@ async def list_directories(
     """List directories under a specified path.
 
     Retrieves subdirectories with names and the metadata used for ordering.
+    Symlinks are followed and listed by target type: symlinks to directories
+    here, symlinks to files in the file listing, broken symlinks in both.
+    Size ordering lists what du reports: directories, symlinked ones included;
+    other symlinks never get a du line.
     Results ordered by size include sizes in bytes. Results ordered by modification
     time include timestamps truncated to whole seconds with the target machine's
     timezone offset.
@@ -137,6 +172,8 @@ async def list_directories(
     return await _list_resources(
         path=path,
         command=get_command(f"list_directories_{order_by}"),
+        symlinks_command=get_command("list_symlinks"),
+        symlink_target_types=DIRECTORIES_SYMLINK_TARGET_TYPES,
         order_by=order_by,
         sort=sort,
         top_n=top_n,
@@ -147,7 +184,12 @@ async def list_directories(
 
 @mcp.tool(
     title="List files",
-    description="List files under a specified path with various sorting options.",
+    description=(
+        "List files under a specified path with various sorting options. "
+        "Symbolic links are followed and listed by target type (symlinks to files here), "
+        "broken ones included, including when the path itself is a symlink, and are marked "
+        "with is_symlink."
+    ),
     tags={"fixed", "files", "filesystem", "storage"},
     annotations=ToolAnnotations(readOnlyHint=True),
 )
@@ -176,6 +218,10 @@ async def list_files(
     """List files under a specified path.
 
     Retrieves files with names and the metadata used for ordering.
+    Symlinks are followed and listed by target type: symlinks to files here,
+    symlinks to directories in the directory listing, broken symlinks in both;
+    metadata of a symlinked entry is taken from its target, and symlinks are
+    marked with is_symlink.
     Results ordered by size include sizes in bytes. Results ordered by modification
     time include timestamps truncated to whole seconds with the target machine's
     timezone offset.
@@ -184,6 +230,8 @@ async def list_files(
     return await _list_resources(
         path=path,
         command=get_command(f"list_files_{order_by}"),
+        symlinks_command=get_command("list_symlinks"),
+        symlink_target_types=FILES_SYMLINK_TARGET_TYPES,
         order_by=order_by,
         sort=sort,
         top_n=top_n,

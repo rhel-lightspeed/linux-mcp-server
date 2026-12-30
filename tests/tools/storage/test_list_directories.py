@@ -137,9 +137,10 @@ async def test_list_directories_remote(mock_execute_with_fallback, mcp_client):
     assert "alpha" in result_text
     assert "beta" in result_text
     assert "gamma" in result_text
+    assert "is_symlink" not in result_text, "the mocked output has no target-type column"
 
-    mock_execute_with_fallback.assert_called_once()
-    call_kwargs = mock_execute_with_fallback.call_args[1]
+    assert mock_execute_with_fallback.call_count == 2, "the listing command and the symlink pass"
+    call_kwargs = mock_execute_with_fallback.call_args_list[0][1]
     assert call_kwargs["host"] == "remote.host"
 
 
@@ -167,3 +168,55 @@ async def test_modified_timestamp(
         "nodes": [{"name": "alpha", "modified": "2023-11-15T03:58:20+05:45"}],
         "total": 1,
     }
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="requires GNU find")
+@pytest.mark.parametrize(
+    ("order_by", "expected"),
+    [
+        pytest.param("name", ["broken_link", "link_to_dir", "real_dir"], id="name"),
+        pytest.param("modified", ["broken_link", "link_to_dir", "real_dir"], id="modified"),
+        # du lists directories only, symlinked ones included; symlinks to files and broken
+        # links never get a du line, so the target-type filter has nothing to keep there.
+        pytest.param("size", ["link_to_dir", "real_dir"], id="size"),
+    ],
+)
+async def test_list_directories_includes_symlinks(order_by, expected, mcp_client, tmp_path):
+    """Symlinks to directories and broken symlinks must appear in directory listings on GNU find."""
+    (tmp_path / "real_dir").mkdir()
+    (tmp_path / "real_dir" / "content.txt").write_text("x" * 100)
+    (tmp_path / "plain_file.txt").touch()
+    # Link to a separate directory: du silently deduplicates the second visit to the same inode.
+    target = tmp_path.parent / f"{tmp_path.name}_target"
+    target.mkdir()
+    (target / "content.txt").write_text("x" * 200)
+    os.symlink(str(target), tmp_path / "link_to_dir")
+    os.symlink("plain_file.txt", tmp_path / "link_to_file")
+    os.symlink("/nonexistent-target", tmp_path / "broken_link")
+
+    result = await mcp_client.call_tool(
+        "list_directories", arguments={"host": "localhost", "path": str(tmp_path), "order_by": order_by}
+    )
+    nodes = {node["name"]: node for node in result.structured_content["nodes"]}
+
+    assert sorted(nodes) == expected
+    assert "link_to_file" not in nodes, "a symlink to a file belongs to list_files"
+    for name in nodes:
+        listed_symlink = name in {"broken_link", "link_to_dir"}
+        assert (nodes[name].get("is_symlink") is True) == listed_symlink
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="requires GNU find")
+async def test_list_directories_through_symlinked_path(mcp_client, tmp_path):
+    """A start path that is a symlink must still list the contents of its target directory."""
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "subdir").mkdir()
+    os.symlink("real", tmp_path / "link")
+
+    result = await mcp_client.call_tool(
+        "list_directories", arguments={"host": "localhost", "path": str(tmp_path / "link")}
+    )
+
+    assert [node["name"] for node in result.structured_content["nodes"]] == ["subdir"]
+    assert "is_symlink" not in result.structured_content["nodes"][0], "the target's own directory is not a symlink"

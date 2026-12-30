@@ -1,3 +1,4 @@
+import os
 import sys
 
 import pytest
@@ -118,7 +119,48 @@ async def test_list_files_remote(mock_execute_with_fallback, mcp_client):
     names = [item["name"] for item in content["nodes"]]
 
     assert names == [f"file{n}.txt" for n in range(1, 4)]
+    assert all("is_symlink" not in item for item in content["nodes"]), "the mocked output has no target-type column"
 
-    mock_execute_with_fallback.assert_called_once()
-    call_kwargs = mock_execute_with_fallback.call_args[1]
+    assert mock_execute_with_fallback.call_count == 2, "the listing command and the symlink pass"
+    call_kwargs = mock_execute_with_fallback.call_args_list[0][1]
     assert call_kwargs["host"] == "remote.host"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="requires GNU version of coreutils/findutils")
+@pytest.mark.parametrize("order_by", ["name", "size", "modified"])
+async def test_list_files_includes_symlinks(order_by, mcp_client, tmp_path):
+    """Symlinks to files and broken symlinks must appear in file listings on GNU find."""
+    (tmp_path / "real.txt").write_text("x" * 100)
+    (tmp_path / "target_dir").mkdir()
+    os.symlink("real.txt", tmp_path / "link_to_file")
+    os.symlink("target_dir", tmp_path / "link_to_dir")
+    os.symlink("/nonexistent-target", tmp_path / "broken_link")
+
+    result = await mcp_client.call_tool(
+        "list_files", arguments={"host": "localhost", "path": str(tmp_path), "order_by": order_by}
+    )
+    nodes = {node["name"]: node for node in result.structured_content["nodes"]}
+
+    assert sorted(nodes) == ["broken_link", "link_to_file", "real.txt"]
+    assert "link_to_dir" not in nodes, "a symlink to a directory belongs to list_directories"
+    if order_by != "name":
+        assert nodes["real.txt"][order_by] == nodes["link_to_file"][order_by], (
+            "symlink metadata must come from its target"
+        )
+    for name in ("link_to_file", "broken_link"):
+        assert nodes[name]["is_symlink"] is True
+    assert "is_symlink" not in nodes["real.txt"]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="requires GNU version of coreutils/findutils")
+async def test_list_files_through_symlinked_path(mcp_client, tmp_path):
+    """A start path that is a symlink must still list the contents of its target directory."""
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "app.log").touch()
+    os.symlink("real", tmp_path / "link")
+
+    result = await mcp_client.call_tool("list_files", arguments={"host": "localhost", "path": str(tmp_path / "link")})
+
+    assert [node["name"] for node in result.structured_content["nodes"]] == ["app.log"]
+    assert "is_symlink" not in result.structured_content["nodes"][0], "the target's own file is not a symlink"

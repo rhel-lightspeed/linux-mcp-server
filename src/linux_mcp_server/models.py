@@ -224,6 +224,11 @@ class NodeEntry(BaseModel):
         exclude_if=lambda value: value is None,
         description="Modification time",
     )
+    is_symlink: bool | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="True for entries that are symbolic links; omitted for all others",
+    )
     name: str = ""
 
     @field_serializer("modified", when_used="json-unless-none")
