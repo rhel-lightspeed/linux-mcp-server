@@ -1,7 +1,10 @@
 import typing as t
 
+from pydantic import AfterValidator
 from pydantic import Field
 from pydantic import StringConstraints
+
+from linux_mcp_server.utils.validation import validate_host
 
 
 # The host value that means "the system the MCP server is running on" - we never
@@ -15,5 +18,6 @@ Host = t.Annotated[
         "or a remote host to connect to via SSH",
         examples=[LOCALHOST, "web1.example.com"],
     ),
+    AfterValidator(validate_host),
 ]
 UpperCase = t.Annotated[str, StringConstraints(to_upper=True)]
