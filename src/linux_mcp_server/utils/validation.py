@@ -1,3 +1,4 @@
+import ipaddress
 import re
 
 from pathlib import Path
@@ -8,6 +9,12 @@ from pathlib import Path
 #: reach pminfo or pmrep as command arguments, so both are held to this.
 _PCP_NAME_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)*")
 
+#: One label of a host name (RFC 1123), also allowing the underscore that some DNS names
+#: and ssh config aliases have.
+_HOST_LABEL = r"[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?"
+_HOST_NAME_RE = re.compile(rf"{_HOST_LABEL}(?:\.{_HOST_LABEL})*\.?")
+_HOST_NAME_MAX_LENGTH = 253
+
 
 class PathValidationError(ValueError):
     """Raised when path validation fails.
@@ -17,6 +24,41 @@ class PathValidationError(ValueError):
     """
 
     pass
+
+
+def validate_host(host: str) -> str:
+    """Validate a host name or IP address that is going to be passed to SSH.
+
+    The SSH library substitutes the host into options from the ssh config file, such as
+    ProxyCommand, so only plain host names, ssh config aliases, and IP addresses are let
+    through. An IPv6 zone ID ('fe80::1%eth0') is not, since it can hold any character.
+
+    Args:
+        host: The host to validate.
+
+    Returns:
+        The host, without the brackets if it was a bracketed IPv6 address.
+
+    Raises:
+        ValueError: If this is not a host name, an ssh config alias, or an IP address.
+    """
+    if len(host) <= _HOST_NAME_MAX_LENGTH:
+        if _HOST_NAME_RE.fullmatch(host):
+            return host
+
+        address = host[1:-1] if host.startswith("[") and host.endswith("]") else host
+        if "%" not in address:
+            try:
+                ipaddress.IPv6Address(address)
+                return address
+            except ValueError:
+                pass
+
+    raise ValueError(
+        f"Invalid host {host[:_HOST_NAME_MAX_LENGTH]!r}: pass only a host name, an ssh config alias, or an IP "
+        "address, such as 'web1.example.com', 'web1', '192.0.2.10' or '2001:db8::10', without a user name, "
+        "port, or options."
+    )
 
 
 def validate_path(path: str) -> Path:

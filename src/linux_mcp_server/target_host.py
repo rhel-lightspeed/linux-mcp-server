@@ -22,6 +22,7 @@ from linux_mcp_server.config import HostMode
 from linux_mcp_server.execution_context import ExecutionContext
 from linux_mcp_server.utils.types import Host
 from linux_mcp_server.utils.types import LOCALHOST
+from linux_mcp_server.utils.validation import validate_host
 
 
 TargetHostResolver = t.Callable[[dict[str, t.Any]], Host]
@@ -139,12 +140,17 @@ def check_host_mode(host: Host) -> None:
 def resolve_target_host(tool: Tool, arguments: dict[str, t.Any]) -> Host:
     """Determine the host that a call to `tool` with `arguments` will run on.
 
-    Raises if the configured host mode doesn't allow running there. Adds 'host' to
+    Raises if that isn't a valid host, or if the configured host mode doesn't allow running there. Adds 'host' to
     `arguments` in the one case where the model isn't asked for it - see
     adjust_tool() - so the caller must pass the dict the tool will be called with.
     """
 
-    host = _find_target_host(tool, arguments)
+    # The Host type validates this again before the tool runs, but the authorization policy
+    # and the audit log see the host first.
+    try:
+        host = validate_host(_find_target_host(tool, arguments))
+    except ValueError as e:
+        raise ToolError(str(e)) from e
     check_host_mode(host)
 
     return host

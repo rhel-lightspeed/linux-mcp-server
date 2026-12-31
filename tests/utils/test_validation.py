@@ -7,6 +7,7 @@ import pytest
 from linux_mcp_server.utils.validation import is_empty_output
 from linux_mcp_server.utils.validation import is_successful_output
 from linux_mcp_server.utils.validation import PathValidationError
+from linux_mcp_server.utils.validation import validate_host
 from linux_mcp_server.utils.validation import validate_path
 from linux_mcp_server.utils.validation import validate_pcp_metrics
 from linux_mcp_server.utils.validation import validate_pcp_prefix
@@ -202,3 +203,69 @@ class TestValidatePcpMetrics:
         """pmrep with no metrics is pmrep with whatever follows taken as the metric."""
         with pytest.raises(ValueError, match="At least one PCP metric name is required"):
             validate_pcp_metrics([])
+
+
+class TestValidateHost:
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "localhost",
+            "web1",
+            "web-1.example.com",
+            "web1.example.com.",
+            "my_alias",
+            "xn--bcher-kva.example",
+            "a" * 63,
+            "192.0.2.10",
+            "::1",
+            "2001:db8::10",
+            "::ffff:192.0.2.10",
+        ],
+    )
+    def test_valid_host_is_unchanged(self, host):
+        assert validate_host(host) == host
+
+    def test_brackets_are_removed_from_ipv6_address(self):
+        assert validate_host("[2001:db8::10]") == "2001:db8::10"
+
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "",
+            " ",
+            "x -oProxyCommand=id y",
+            "-oProxyCommand=id",
+            "web1.-example.com",
+            "web1-.example.com",
+            "web1..example.com",
+            ".example.com",
+            "web1\n",
+            "web1\x00",
+            "web1\t",
+            "web1;id",
+            "web1|id",
+            "web1&id",
+            "`id`",
+            "$(id)",
+            "$HOME",
+            "%h",
+            "'web1'",
+            '"web1"',
+            "web1/x",
+            "web1\\x",
+            "user@web1",
+            "web1:22",
+            "[web1]",
+            "[192.0.2.10]",
+            "[2001:db8::10",
+            "[2001:db8::10]:22",
+            "fe80::1%eth0",
+            "fe80::1%;id",
+            "b\u00fccher.example",
+            "a" * 64,
+            ".".join(["a" * 63] * 4),
+        ],
+    )
+    def test_invalid_host_is_rejected(self, host):
+        with pytest.raises(ValueError, match="Invalid host .*: pass only a host name"):
+            validate_host(host)
